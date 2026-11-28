@@ -5,10 +5,13 @@
   "type": "module",
   "scripts": {
     "studio": "remotion studio src/index.ts",
+    "prepare:assets": "python3 ../make_storyboard_voice.py && mkdir -p public/fonts && cp ../assets/fonts/*.woff2 public/fonts/ && cp ../assets/voiceover.mp3 public/voiceover.mp3",
     "render": "remotion render src/index.ts Storyboard out/video.mp4 --codec=h264 --crf=18"
   },
   "dependencies": {
     "@remotion/cli": "4.0.547",
+    "@remotion/fonts": "4.0.547",
+    "@remotion/media": "4.0.547",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "remotion": "4.0.547"

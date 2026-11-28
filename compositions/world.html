@@ -6,14 +6,16 @@
   <div id="root" data-composition-id="world" data-width="1920" data-height="1080">
     <canvas id="world-canvas"></canvas>
   </div>
-  <script>
+  <script type="module">
+    import * as THREE from "three";
+
     (function () {
       var canvas = document.getElementById("world-canvas");
       var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, preserveDrawingBuffer: true });
       renderer.setPixelRatio(1);
       renderer.setSize(1920, 1080, false);
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
 
       var scene = new THREE.Scene();
@@ -81,7 +83,9 @@
 
       // Code tokens: matte clay slabs with monospace glyphs.
       var GLYPHS = ["const", "if (", "return", "{ }", "=>", "let", "await", "for", "true", "null", "0x1F", "[]", ".map", "async"];
+      var glyphTextures = {};
       function glyphTexture(text) {
+        if (glyphTextures[text]) return glyphTextures[text];
         var c = document.createElement("canvas");
         c.width = 512; c.height = 128;
         var x = c.getContext("2d");
@@ -93,6 +97,7 @@
         x.fillText(text, 256, 66);
         var tex = new THREE.CanvasTexture(c);
         tex.colorSpace = THREE.SRGBColorSpace;
+        glyphTextures[text] = tex;
         return tex;
       }
       var tokenGeo = new THREE.BoxGeometry(0.62, 0.22, 0.08);

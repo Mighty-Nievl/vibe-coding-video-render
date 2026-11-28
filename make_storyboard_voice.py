@@ -5,6 +5,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent
+
 SCENES = [
     (0, 5, "Pernah kebayang bikin aplikasi, tapi kamu nggak nulis kodenya sama sekali? Kenalin, ini namanya vibe coding."),
     (5, 13, "Jadi alih-alih pusing mikirin sintaks atau hafalin rumus bahasa pemrograman, kamu cukup ngobrol pakai bahasa sehari-hari ke AI."),
@@ -50,13 +52,13 @@ for i, (start, duration, _) in enumerate(SCENES):
     filters.append(f"[{i}:a]adelay={start * 1000}|{start * 1000}[a{i}]")
 filters.append("".join(f"[a{i}]" for i in range(len(SCENES))) + f"amix=inputs={len(SCENES)}:normalize=0,apad=whole_dur=55[out]")
 
-Path("assets").mkdir(exist_ok=True)
+(ROOT / "assets").mkdir(exist_ok=True)
 subprocess.run([
     "ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters),
-    "-map", "[out]", "-b:a", "192k", "assets/voiceover.mp3",
+    "-map", "[out]", "-b:a", "192k", str(ROOT / "assets" / "voiceover.mp3"),
 ], check=True, capture_output=True)
 
-Path("data.js").write_text(
+(ROOT / "data.js").write_text(
     "window.__VIDEO_DATA=" + json.dumps(
         {"duration": 55, "mode": "storyboard", "segments": segments}, ensure_ascii=False,
     ) + ";\n",

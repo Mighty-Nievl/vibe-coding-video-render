@@ -1,0 +1,36 @@
+name: Render HyperFrames explainer (30s / 1080p)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+
+      - name: Render HyperFrames composition
+        env:
+          HYPERFRAMES_BROWSER_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          npx --yes hyperframes@0.9.104 render \
+            --quality looks \
+            -o output/vibe-coding-explainer-v2.mp4
+
+      - name: Verify output
+        run: |
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate \
+            -of default=nw=1 output/vibe-coding-explainer-v2.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hyperframes-video
+          path: output/vibe-coding-explainer-v2.mp4
+          retention-days: 7

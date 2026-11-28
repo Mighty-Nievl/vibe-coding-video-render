@@ -1,7 +1,7 @@
 import React from 'react';
-import {interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
+import {useCurrentFrame, useVideoConfig} from 'remotion';
 import {C, W} from './theme';
-import {Arrow, Bg, Caption, Card, ease, Pill, pop, Tag, Title, Underline} from './ui';
+import {Arrow, at, Bg, Caption, Card, ease, Pill, pop, Tag, Title, Underline} from './ui';
 
 const mono: React.CSSProperties = {fontFamily: 'JBM'};
 const sans: React.CSSProperties = {fontFamily: 'Inter'};
@@ -10,20 +10,20 @@ const sans: React.CSSProperties = {fontFamily: 'Inter'};
 export const Scene1Hook: React.FC = () => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const p = pop(f, fps, 4);
-  const card = ease(f, 26, 54);
+  const p = pop(f, fps, at(fps, 4));
+  const card = ease(f, at(fps, 26), at(fps, 54));
 
   return (
     <>
       <Bg />
-      <Pill text="VIBE CODING" y={210} p={pop(f, fps, 0)} />
+      <Pill text="VIBE CODING" y={210} p={pop(f, fps, at(fps, 0))} />
       <Title
         lines={['NGODING MODAL', 'NGOBROL', 'DOANG?!']}
         y={340}
         size={88}
         p={p}
       />
-      <Underline y={690} p={ease(f, 22, 42)} />
+      <Underline y={690} p={ease(f, at(fps, 22), at(fps, 42))} />
 
       <div
         style={{
@@ -33,7 +33,7 @@ export const Scene1Hook: React.FC = () => {
           width: 880,
           height: 620,
           opacity: card,
-          transform: 'translateY(' + (1 - card) * 50 + 'px)',
+          translate: '0 ' + (1 - card) * 50 + 'px',
           background: C.card,
           border: '3px solid ' + C.neon,
           borderRadius: 32,
@@ -151,21 +151,21 @@ const CODE = [
 export const Scene2Concept: React.FC = () => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const preview = ease(f, 110, 155);
+  const preview = ease(f, at(fps, 110), at(fps, 155));
 
   return (
     <>
       <Bg />
-      <Pill text="FOKUS KE IDE, AI YANG NGETIK" y={180} p={pop(f, fps, 0)} />
+      <Pill text="FOKUS KE IDE, AI YANG NGETIK" y={180} p={pop(f, fps, at(fps, 0))} />
       <Title
         lines={['FOKUS KE IDE,', 'AI YANG NGETIK!']}
         y={300}
         size={76}
-        p={pop(f, fps, 6)}
+        p={pop(f, fps, at(fps, 6))}
       />
-      <Underline y={480} p={ease(f, 20, 40)} />
+      <Underline y={480} p={ease(f, at(fps, 20), at(fps, 40))} />
 
-      <Card x={110} y={560} w={860} h={180} p={ease(f, 26, 52)}>
+      <Card x={110} y={560} w={860} h={180} p={ease(f, at(fps, 26), at(fps, 52))}>
         <div style={{...mono, fontSize: 22, color: C.neon, marginBottom: 14}}>
           INPUT · PROMPT BAHASA SEHARI-HARI
         </div>
@@ -174,7 +174,7 @@ export const Scene2Concept: React.FC = () => {
         </div>
       </Card>
 
-      <Arrow y={760} p={ease(f, 58, 78)} label="AI MEMPROSES" />
+      <Arrow y={760} p={ease(f, at(fps, 58), at(fps, 78))} label="AI MEMPROSES" />
 
       <div
         style={{
@@ -183,7 +183,7 @@ export const Scene2Concept: React.FC = () => {
           top: 890,
           width: 860,
           height: 470,
-          opacity: ease(f, 66, 92),
+          opacity: ease(f, at(fps, 66), at(fps, 92)),
           background: C.dark,
           border: '3px solid ' + C.line,
           borderRadius: 26,
@@ -218,7 +218,7 @@ export const Scene2Concept: React.FC = () => {
                 fontSize: 25,
                 lineHeight: 1.55,
                 color: C.ink,
-                opacity: ease(f, 86 + i * 7, 100 + i * 7),
+                opacity: ease(f, at(fps, 86) + i * at(fps, 7), at(fps, 100) + i * at(fps, 7)),
                 whiteSpace: 'pre',
               }}
             >
@@ -236,8 +236,8 @@ export const Scene2Concept: React.FC = () => {
           width: 430,
           height: 360,
           opacity: preview,
-          transform:
-            'translateX(' + (1 - preview) * 620 + 'px) rotate(' + (1 - preview) * 4 + 'deg)',
+          translate: (1 - preview) * 620 + 'px 0',
+          rotate: (1 - preview) * 4 + 'deg',
           background: C.card,
           border: '4px solid ' + C.neon,
           borderRadius: 26,
@@ -270,7 +270,7 @@ export const Scene2Concept: React.FC = () => {
                 color: C.ink,
                 padding: '12px 0',
                 borderBottom: '2px solid ' + C.line,
-                opacity: ease(f, 130 + i * 8, 145 + i * 8),
+                opacity: ease(f, at(fps, 130) + i * at(fps, 8), at(fps, 145) + i * at(fps, 8)),
               }}
             >
               {r}
@@ -284,7 +284,7 @@ export const Scene2Concept: React.FC = () => {
               color: C.neon,
               textAlign: 'right',
               marginTop: 18,
-              opacity: ease(f, 170, 190),
+              opacity: ease(f, at(fps, 170), at(fps, 190)),
             }}
           >
             Total 35.00
@@ -301,20 +301,20 @@ export const Scene2Concept: React.FC = () => {
 export const Scene3Iteration: React.FC = () => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const active = f < 150 ? 0 : f < 300 ? 1 : 2;
-  const shake = f > 250 && f < 320 ? Math.sin(f * 1.1) * 9 : 0;
+  const active = f < at(fps, 150) ? 0 : f < at(fps, 300) ? 1 : 2;
+  const shake = f > at(fps, 250) && f < at(fps, 320) ? Math.sin(f * 1.1) * 9 : 0;
 
   return (
     <>
       <Bg />
-      <Pill text="1. PROMPT  →  2. CEK  →  3. REVISI" y={170} p={pop(f, fps, 0)} />
+      <Pill text="1. PROMPT  →  2. CEK  →  3. REVISI" y={170} p={pop(f, fps, at(fps, 0))} />
       <Title
         lines={['REVISI', 'SEPATUTNYA']}
         y={270}
         size={86}
-        p={pop(f, fps, 6)}
+        p={pop(f, fps, at(fps, 6))}
       />
-      <Underline y={470} p={ease(f, 18, 38)} />
+      <Underline y={470} p={ease(f, at(fps, 18), at(fps, 38))} />
 
       <div style={{position: 'absolute', left: 110, top: 540, display: 'flex', gap: 30}}>
         {['PROMPT', 'CEK HASIL', 'REVISI'].map((s, i) => (
@@ -341,7 +341,7 @@ export const Scene3Iteration: React.FC = () => {
         ))}
       </div>
 
-      <Card x={110} y={670} w={860} h={130} p={ease(f, 28, 50)}>
+      <Card x={110} y={670} w={860} h={130} p={ease(f, at(fps, 28), at(fps, 50))}>
         <div style={{...mono, fontSize: 22, color: C.neon, marginBottom: 10}}>
           FEEDBACK USER
         </div>
@@ -357,7 +357,7 @@ export const Scene3Iteration: React.FC = () => {
           top: 840,
           width: 860,
           height: 700,
-          opacity: ease(f, 60, 90),
+          opacity: ease(f, at(fps, 60), at(fps, 90)),
           background: C.card,
           border: '4px solid ' + C.neon,
           borderRadius: 28,
@@ -397,7 +397,7 @@ export const Scene3Iteration: React.FC = () => {
                 color: C.ink,
                 padding: '18px 0',
                 borderBottom: '2px solid ' + C.line,
-                opacity: ease(f, 96 + i * 12, 112 + i * 12),
+                opacity: ease(f, at(fps, 96) + i * at(fps, 12), at(fps, 112) + i * at(fps, 12)),
               }}
             >
               <span>{row[0]}</span>
@@ -413,7 +413,7 @@ export const Scene3Iteration: React.FC = () => {
               fontWeight: 900,
               fontSize: 46,
               color: C.ink,
-              opacity: pop(f, fps, 210),
+              opacity: pop(f, fps, at(fps, 210)),
             }}
           >
             <span>Total</span>
@@ -466,20 +466,20 @@ export const Scene3Iteration: React.FC = () => {
 export const Scene4Tradeoff: React.FC = () => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const p1 = ease(f, 22, 54);
-  const p2 = ease(f, 76, 110);
+  const p1 = ease(f, at(fps, 22), at(fps, 54));
+  const p2 = ease(f, at(fps, 76), at(fps, 110));
 
   return (
     <>
       <Bg />
-      <Pill text="BISA CEPAT PROTOTIPE" y={180} p={pop(f, fps, 0)} />
+      <Pill text="BISA CEPAT PROTOTIPE" y={180} p={pop(f, fps, at(fps, 0))} />
       <Title
         lines={['CEPAT PROTOTIPE,', 'TETAP CEK KODE!']}
         y={300}
         size={76}
-        p={pop(f, fps, 6)}
+        p={pop(f, fps, at(fps, 6))}
       />
-      <Underline y={490} p={ease(f, 18, 38)} />
+      <Underline y={490} p={ease(f, at(fps, 18), at(fps, 38))} />
 
       <Card
         x={110}
@@ -531,8 +531,9 @@ export const Scene4Tradeoff: React.FC = () => {
           position: 'absolute',
           left: W / 2,
           top: 1210,
-          transform: 'translateX(-50%) scale(' + pop(f, fps, 150) + ')',
-          opacity: pop(f, fps, 150),
+          translate: '-50% 0',
+          scale: pop(f, fps, at(fps, 150)),
+          opacity: pop(f, fps, at(fps, 150)),
           padding: '20px 44px',
           border: '4px solid ' + C.warn,
           borderRadius: 60,
@@ -555,20 +556,20 @@ export const Scene4Tradeoff: React.FC = () => {
 export const Scene5Outro: React.FC = () => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const panel = ease(f, 20, 50);
+  const panel = ease(f, at(fps, 20), at(fps, 50));
   const pulse = 1 + Math.sin(f * 0.22) * 0.035;
 
   return (
     <>
       <Bg />
-      <Pill text="TAMPILKAN KOMENTAR" y={200} p={pop(f, fps, 0)} />
+      <Pill text="TAMPILKAN KOMENTAR" y={200} p={pop(f, fps, at(fps, 0))} />
       <Title
         lines={['MAU BIKIN', 'APLIKASI APA', 'HARI INI?!']}
         y={330}
         size={86}
-        p={pop(f, fps, 6)}
+        p={pop(f, fps, at(fps, 6))}
       />
-      <Underline y={650} p={ease(f, 18, 40)} />
+      <Underline y={650} p={ease(f, at(fps, 18), at(fps, 40))} />
 
       <div
         style={{
@@ -578,7 +579,7 @@ export const Scene5Outro: React.FC = () => {
           width: 860,
           height: 640,
           opacity: panel,
-          transform: 'translateY(' + (1 - panel) * 46 + 'px)',
+          translate: '0 ' + (1 - panel) * 46 + 'px',
           background: C.card,
           border: '4px solid ' + C.neon,
           borderRadius: 30,
@@ -637,7 +638,7 @@ export const Scene5Outro: React.FC = () => {
             ...sans,
             fontWeight: 900,
             fontSize: 36,
-            transform: 'scale(' + pulse + ')',
+            scale: pulse,
             boxShadow: '0 0 34px ' + C.neon + '55',
           }}
         >
@@ -651,7 +652,7 @@ export const Scene5Outro: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 gap: 18,
-                opacity: ease(f, 70 + i * 14, 88 + i * 14),
+                opacity: ease(f, at(fps, 70) + i * at(fps, 14), at(fps, 88) + i * at(fps, 14)),
               }}
             >
               <div
@@ -675,7 +676,7 @@ export const Scene5Outro: React.FC = () => {
           position: 'absolute',
           inset: 0,
           background: C.bg,
-          opacity: ease(f, 192, 210),
+          opacity: ease(f, at(fps, 192), at(fps, 210)),
         }}
       />
     </>

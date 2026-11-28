@@ -1,28 +1,27 @@
+import {loadFont} from '@remotion/fonts';
 import React from 'react';
-import {continueRender, delayRender, staticFile} from 'remotion';
+import {staticFile, useDelayRender} from 'remotion';
 
 export const Fonts: React.FC = () => {
+  const {delayRender, continueRender, cancelRender} = useDelayRender();
   const [handle] = React.useState(() => delayRender('memuat font'));
 
   React.useEffect(() => {
     Promise.all([
-      document.fonts.load('900 92px Inter'),
-      document.fonts.load('400 28px JBM'),
-    ]).then(() => continueRender(handle));
-  }, [handle]);
+      loadFont({
+        family: 'Inter',
+        url: staticFile('fonts/Inter-700.woff2'),
+        weight: '700 900',
+      }),
+      loadFont({
+        family: 'JBM',
+        url: staticFile('fonts/JetBrainsMono-400.woff2'),
+        weight: '400',
+      }),
+    ])
+      .then(() => continueRender(handle))
+      .catch((error) => cancelRender(error));
+  }, [handle, continueRender, cancelRender]);
 
-  return (
-    <style>{`
-      @font-face {
-        font-family: Inter;
-        src: url('${staticFile('fonts/Inter-700.woff2')}') format('woff2');
-        font-weight: 100 900;
-      }
-      @font-face {
-        font-family: JBM;
-        src: url('${staticFile('fonts/JetBrainsMono-400.woff2')}') format('woff2');
-        font-weight: 400;
-      }
-    `}</style>
-  );
+  return null;
 };

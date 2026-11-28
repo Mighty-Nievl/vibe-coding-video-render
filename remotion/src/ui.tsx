@@ -2,6 +2,10 @@ import React from 'react';
 import {interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import {C, DURATION, W} from './theme';
 
+/** Ubah offset frame yang ditulis pada 30 fps ke fps komposisi saat ini. */
+export const at = (fps: number, framesAt30: number) =>
+  Math.round((framesAt30 / 30) * fps);
+
 export const pop = (f: number, fps: number, delay = 0) =>
   spring({
     frame: Math.max(0, f - delay),
@@ -42,7 +46,7 @@ export const Pill: React.FC<{text: string; y: number; p: number}> = ({
       position: 'absolute',
       top: y,
       left: W / 2,
-      transform: 'translate(-50%, ' + (1 - p) * -18 + 'px)',
+      translate: '-50% ' + (1 - p) * -18 + 'px',
       opacity: p,
       padding: '14px 36px',
       border: '4px solid ' + C.neon,
@@ -74,7 +78,7 @@ export const Title: React.FC<{
       width: W,
       textAlign: 'center',
       opacity: p,
-      transform: 'scale(' + (0.84 + p * 0.16) + ')',
+      scale: 0.84 + p * 0.16,
     }}
   >
     {lines.map((line, i) => (
@@ -125,7 +129,7 @@ export const Arrow: React.FC<{y: number; p: number; label?: string}> = ({
       position: 'absolute',
       top: y,
       left: W / 2,
-      transform: 'translateX(-50%)',
+      translate: '-50% 0',
       opacity: p,
       textAlign: 'center',
     }}
@@ -172,7 +176,7 @@ export const Card: React.FC<{
       width: w,
       height: h,
       opacity: p,
-      transform: 'translateY(' + (1 - p) * 36 + 'px)',
+      translate: '0 ' + (1 - p) * 36 + 'px',
       background: C.card,
       border: '3px solid ' + accent,
       borderRadius: 28,

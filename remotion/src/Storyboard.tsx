@@ -1,5 +1,6 @@
 import React from 'react';
-import {Audio, Sequence, staticFile} from 'remotion';
+import {Audio} from '@remotion/media';
+import {Sequence, staticFile} from 'remotion';
 import {Fonts} from './Fonts';
 import {
   Scene1Hook,

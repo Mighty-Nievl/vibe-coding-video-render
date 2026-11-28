@@ -28,14 +28,9 @@ jobs:
           sudo apt-get install -y -qq ffmpeg
           python3 -m pip install --quiet edge-tts
 
-      - name: Build 55s voiceover
-        run: python3 make_storyboard_voice.py
-
-      - name: Prepare Remotion public assets
-        run: |
-          mkdir -p remotion/public/fonts
-          cp assets/voiceover.mp3 remotion/public/voiceover.mp3
-          cp assets/fonts/*.woff2 remotion/public/fonts/
+      - name: Prepare voiceover and public assets
+        working-directory: remotion
+        run: npm run prepare:assets
 
       - name: Install Remotion dependencies
         working-directory: remotion

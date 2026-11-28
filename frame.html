@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <title>Frame</title>
+<script src="data.js"></script>
 <style>
   @font-face { font-family: Inter; src: url('assets/fonts/Inter-700.woff2') format('woff2'); font-weight: 700 900; }
   @font-face { font-family: JBM; src: url('assets/fonts/JetBrainsMono-400.woff2') format('woff2'); }
@@ -81,6 +82,75 @@
   }
 
   ctx.fillStyle = "#123a2e"; ctx.fillRect(0, 0, 1920, 1080);
+
+  // ---- Custom script mode: driven by data.js generated from the user's naskah ----
+  function wrapText(s, maxChars) {
+    var out = [], line = "";
+    var words = String(s).split(" ");
+    for (var i = 0; i < words.length; i++) {
+      if ((line + " " + words[i]).trim().length > maxChars) { out.push(line.trim()); line = words[i]; }
+      else line = (line + " " + words[i]).trim();
+    }
+    if (line) out.push(line);
+    return out.slice(0, 5);
+  }
+
+  function renderScript(time) {
+    var data = window.__VIDEO_DATA;
+    var segs = data.segments;
+    var idx = 0;
+    for (var i = 0; i < segs.length; i++) {
+      if (time >= segs[i].start) idx = i;
+    }
+    var seg = segs[idx];
+    var local = time - seg.start;
+    var appear = seg(0, 0.5, local);
+    var leave = 1 - seg(seg.duration - 0.4, seg.duration, local);
+
+    // Background: slow horizontal signal line + grid ticks.
+    ctx.save();
+    ctx.globalAlpha = 0.25;
+    ctx.strokeStyle = "#2f6551";
+    ctx.lineWidth = 2;
+    for (var g = 0; g < 12; g++) {
+      var gx = 140 + g * 148;
+      ctx.beginPath(); ctx.moveTo(gx, 830); ctx.lineTo(gx, 846); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(140, 838); ctx.lineTo(1780, 838); ctx.stroke();
+    var travel = (time * 90) % 1640;
+    ctx.globalAlpha = 0.9; ctx.fillStyle = "#ffc24a";
+    ctx.beginPath(); ctx.arc(140 + travel, 838, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // Chapter marker.
+    ctx.save();
+    ctx.globalAlpha = appear;
+    mono("NASKAH  →  VIDEO", 140, 180, 30, "#ffc24a");
+    label("Bagian " + (idx + 1) + " / " + segs.length, 140, 230, 26, "#86a094", "left", 700);
+    ctx.restore();
+
+    // Main caption with word-by-word reveal.
+    var lines = wrapText(seg.text, 34);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(appear, leave));
+    var y = 420 - (lines.length - 1) * 46;
+    for (var li = 0; li < lines.length; li++) {
+      label(lines[li], 140, y + li * 92, 74, "#f4efe6", "left", 800);
+    }
+    ctx.restore();
+
+    // Bottom progress.
+    var p = clamp(time / data.duration, 0, 1);
+    ctx.fillStyle = "#1c4738"; ctx.fillRect(140, 900, 1640, 6);
+    ctx.fillStyle = "#f4efe6"; ctx.fillRect(140, 900, 1640 * p, 6);
+    mono(Math.round(p * 100) + "%", 1780, 960, 26, "#86a094", "right");
+  }
+
+  if (window.__VIDEO_DATA && window.__VIDEO_DATA.segments && window.__VIDEO_DATA.segments.length) {
+    renderScript(t);
+    document.title = "READY " + t;
+    return;
+  }
 
   // ---- Scene 1: definition (0-16) ----
   if (t < 16) {

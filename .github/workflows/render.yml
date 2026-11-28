@@ -101,9 +101,16 @@ jobs:
         env:
           CF_UPLOAD_TOKEN: ${{ secrets.CF_UPLOAD_TOKEN }}
         run: |
-          curl -sS -X POST "https://video-dashboard-8q3.pages.dev/api/upload?id=${{ github.run_id }}" \
-            -H "x-upload-token: $CF_UPLOAD_TOKEN" \
-            --data-binary @output/vibe-coding-explainer-v2.mp4
+          python3 - <<'PY'
+import base64, json
+with open('output/vibe-coding-explainer-v2.mp4', 'rb') as f:
+    data = base64.b64encode(f.read()).decode()
+with open('/tmp/upload.json', 'w') as f:
+    json.dump({'id': '${{ github.run_id }}', 'data': data}, f)
+PY
+          curl -sS -X POST "https://video-dashboard-8q3.pages.dev/api/upload" \
+            -H "x-upload-token: $CF_UPLOAD_TOKEN" -H 'content-type: application/json' \
+            --data-binary @/tmp/upload.json
       - uses: actions/upload-artifact@v4
         with:
           name: video

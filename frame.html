@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="utf-8" />
 <title>Frame</title>
@@ -8,284 +8,246 @@
   @font-face { font-family: JBM; src: url('assets/fonts/JetBrainsMono-400.woff2') format('woff2'); }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 1920px; height: 1080px; overflow: hidden; background: #123a2e; }
-  body { font-family: Inter, Arial, sans-serif; color: #f4efe6; }
-  canvas { position: absolute; inset: 0; }
-  .ovl { position: absolute; pointer-events: none; }
-  #hook-label { left: 140px; top: 150px; font: 32px JBM, monospace; color: #ffc24a; }
-  #hook-error { left: 140px; top: 742px; font-size: 98px; font-weight: 900; letter-spacing: -0.045em; }
-  #hook-count { left: 144px; top: 880px; font: 34px JBM, monospace; color: #d8d2c4; }
-  #tension-main { left: 140px; top: 430px; font-size: 96px; font-weight: 900; letter-spacing: -0.045em; line-height: 1.05; }
-  #tension-sub { left: 144px; top: 574px; font: 34px JBM, monospace; color: #d8d2c4; }
-  #reveal-vibe { left: 300px; top: 300px; font-size: 148px; font-weight: 900; letter-spacing: -0.045em; }
-  #reveal-coding { left: 300px; top: 452px; font-size: 148px; font-weight: 900; letter-spacing: -0.045em; color: #ffc24a; }
-  #reveal-sub { left: 306px; top: 662px; font-size: 34px; font-weight: 700; color: #d8d2c4; }
-  #proof-label { left: 140px; top: 150px; font-size: 40px; font-weight: 700; }
-  #proof-rule { left: 140px; top: 822px; width: 1180px; height: 4px; background: #ffc24a; transform-origin: left center; }
-  #prompt-text { left: 140px; top: 868px; font: 46px JBM, monospace; white-space: nowrap; }
-  #prompt-text span { display: inline-block; }
-  #steer-label { left: 140px; top: 150px; font-size: 40px; font-weight: 700; }
-  #steer-rule { left: 140px; top: 822px; width: 1180px; height: 4px; background: #ffc24a; transform-origin: left center; }
-  #steer-text { left: 140px; top: 868px; font: 44px JBM, monospace; }
-  #payoff-band { left: 0; top: 742px; width: 1920px; height: 338px; background: rgba(18,58,46,0.88); }
-  #payoff-line { left: 140px; top: 838px; font-size: 96px; font-weight: 900; letter-spacing: -0.045em; }
-  #end { left: 0; top: 0; width: 1920px; height: 1080px; background: #123a2e; display: flex; align-items: center; padding-left: 140px; visibility: hidden; }
-  #end-rule { position: absolute; left: 140px; top: 430px; width: 220px; height: 5px; background: #ffc24a; transform-origin: left center; }
-  #end-line { position: relative; left: 0; top: 0; font-size: 78px; font-weight: 900; letter-spacing: -0.045em; }
-  #end-accent { color: #ffc24a; }
+  canvas { display: block; }
 </style>
 </head>
 <body>
 <canvas id="c" width="1920" height="1080"></canvas>
-<div id="hook-label" class="ovl">Fix. Run. Fix. Run.</div>
-<div id="hook-error" class="ovl">One more error.</div>
-<div id="hook-count" class="ovl">3 → 4</div>
-<div id="tension-main" class="ovl">More code.<br>More errors.</div>
-<div id="tension-sub" class="ovl">The loop gets louder.</div>
-<div id="reveal-vibe" class="ovl">Vibe</div>
-<div id="reveal-coding" class="ovl">coding</div>
-<div id="reveal-sub" class="ovl">Say what you want. Let the machine write it.</div>
-<div id="proof-label" class="ovl">You describe it.</div>
-<div id="proof-rule" class="ovl"></div>
-<div id="prompt-text" class="ovl"><span>Build</span> <span>a</span> <span>landing</span> <span>page</span> <span>with</span> <span>a</span> <span>pricing</span> <span>table</span></div>
-<div id="steer-label" class="ovl">You steer.</div>
-<div id="steer-rule" class="ovl"></div>
-<div id="steer-text" class="ovl">Make the third card the amber one.</div>
-<div id="payoff-band" class="ovl"></div>
-<div id="payoff-line" class="ovl">It builds while you watch.</div>
-<div id="end" class="ovl">
-  <div id="end-rule"></div>
-  <div id="end-line">Describe the result. Shape it <span id="end-accent">as it builds.</span></div>
-</div>
 <script>
 (function () {
   var t = parseFloat(new URLSearchParams(location.search).get("t") || "0");
   if (isNaN(t)) t = 0;
   var ctx = document.getElementById("c").getContext("2d");
-  var fov = 38 * Math.PI / 180;
-  var focal = 540 / Math.tan(fov / 2);
+  var INK = "#f4efe6", DIM = "#86a094", ACC = "#ffc24a", WARN = "#e4574a";
+  var CARD = "#1b4536", BORDER = "#2f6551";
 
   function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
-  function smooth(v) { return v * v * (3 - 2 * v); }
-  function seg(a, b, x) { return smooth(clamp((x - a) / (b - a), 0, 1)); }
+  function sm(v) { return v * v * (3 - 2 * v); }
+  function seg(a, b, v) { return sm(clamp((v - a) / (b - a), 0, 1)); }
   function mix(a, b, u) { return a + (b - a) * u; }
-  function keysAt(x, keys) {
-    var i = 0;
-    while (i < keys.length - 2 && x > keys[i + 1][0]) i++;
-    var a = keys[i], b = keys[i + 1];
-    var u = a[0] === b[0] ? 0 : smooth(clamp((x - a[0]) / (b[0] - a[0]), 0, 1));
-    return [mix(a[1], b[1], u), mix(a[2], b[2], u), mix(a[3], b[3], u)];
-  }
-  function mulberry32(a) {
-    return function () {
-      a |= 0; a = (a + 0x6d2b79f5) | 0;
-      var q = Math.imul(a ^ (a >>> 15), 1 | a);
-      q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q;
-      return ((q ^ (q >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  var rnd = mulberry32(20261128);
+  function reveal(a, d, v) { return seg(a, a + d, v); }
+  function easeOut(v) { return 1 - Math.pow(1 - clamp(v, 0, 1), 3); }
 
-  var posKeys = [[0,0.2,1.7,8.8],[5,0,1.45,7.9],[9,0,1.15,7.0],[13,0,1.0,6.8],[20,0,0.9,6.2],[23,0,0.9,5.6],[25,0,0.9,1.4],[26.2,0,0.9,-0.5],[28,0,0.9,-3.4]];
-  var tgtKeys = [[0,0,0,0],[13,0,0.3,0],[23,0,0.9,0],[25,0,0.9,-1.5],[28,0,0.9,-7]];
-  var cp = keysAt(t, posKeys), ct = keysAt(t, tgtKeys);
-
-  function sub(a, b) { return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
-  function cross(a, b) { return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
-  function norm(a) { var l = Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2]) || 1; return [a[0]/l,a[1]/l,a[2]/l]; }
-  function dot(a, b) { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
-  var fwd = norm(sub(ct, cp));
-  var right = norm(cross(fwd, [0,1,0]));
-  var up = cross(right, fwd);
-  function project(p) {
-    var d = [p[0]-cp[0], p[1]-cp[1], p[2]-cp[2]];
-    var z = dot(d, fwd);
-    if (z < 0.15) return null;
-    return { x: 960 + focal * dot(d, right) / z, y: 540 - focal * dot(d, up) / z, z: z };
+  function rr(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function label(s, x, y, size, color, align, weight) {
+    ctx.fillStyle = color || INK;
+    ctx.font = (weight || 700) + " " + size + "px Inter, sans-serif";
+    ctx.textAlign = align || "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(s, x, y);
+  }
+  function mono(s, x, y, size, color, align) {
+    ctx.fillStyle = color || INK;
+    ctx.font = size + "px JBM, monospace";
+    ctx.textAlign = align || "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(s, x, y);
+  }
+  function alpha(a, fn) { ctx.save(); ctx.globalAlpha = clamp(a, 0, 1); fn(); ctx.restore(); }
+  function node(x, y, w, h, title, sub, p, active) {
+    if (p <= 0.001) return;
+    ctx.save();
+    ctx.globalAlpha = p;
+    var sc = mix(0.82, 1, easeOut(p));
+    ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y);
+    ctx.fillStyle = CARD;
+    ctx.strokeStyle = active ? ACC : BORDER;
+    ctx.lineWidth = active ? 5 : 2;
+    rr(x - w/2, y - h/2, w, h, 18); ctx.fill(); ctx.stroke();
+    label(title, x, y - (sub ? 14 : 0), 38, active ? ACC : INK, "center", 800);
+    if (sub) label(sub, x, y + 28, 24, DIM, "center", 700);
+    ctx.restore();
+  }
+  function line(x1, y1, x2, y2, p, color) {
+    if (p <= 0.001) return;
+    ctx.save(); ctx.globalAlpha = p; ctx.strokeStyle = color || BORDER;
+    ctx.lineWidth = 4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.restore();
+  }
+  function dot(x1, y1, x2, y2, u, color) {
+    var x = mix(x1, x2, u), y = mix(y1, y2, u);
+    ctx.save(); ctx.fillStyle = color || ACC;
+    ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
 
-  function uiTexture(variant) {
-    var c = document.createElement("canvas"); c.width = 1280; c.height = 720;
-    var x = c.getContext("2d");
-    x.fillStyle = "#f4efe6"; x.fillRect(0,0,1280,720);
-    x.fillStyle = "#123a2e"; x.fillRect(0,0,1280,96);
-    x.fillStyle = "#f4efe6"; x.font = "700 34px Inter, sans-serif"; x.fillText("northstar", 48, 61);
-    x.fillStyle = "#ffc24a"; x.fillRect(1080,24,152,48);
-    x.fillStyle = "#123a2e"; x.font = "700 22px Inter, sans-serif"; x.fillText("Get started", 1102, 55);
-    x.fillStyle = "#123a2e"; x.font = "900 56px Inter, sans-serif"; x.fillText("Ship your next idea", 64, 190);
-    x.fillStyle = "#5c6b62"; x.font = "700 26px Inter, sans-serif"; x.fillText("A calmer way to build, from first line to live.", 64, 236);
-    var accent = variant === 0 ? 2 : 0, labels = ["Plan","Build","Launch"];
-    for (var k = 0; k < 3; k++) {
-      var cx = 64 + k * 384, isA = k === accent;
-      x.fillStyle = isA ? "#ffc24a" : "#dfe7dd"; x.fillRect(cx,306,352,250);
-      x.fillStyle = "#123a2e"; x.font = "700 30px Inter, sans-serif"; x.fillText(labels[k], cx+26, 360);
-      x.fillStyle = isA ? "#5a4212" : "#52655a"; x.font = "700 22px Inter, sans-serif";
-      x.fillText(isA ? "This is the one you steer." : "From a sentence to a screen.", cx+26, 404);
-      x.fillRect(cx+26,448,210,8); x.fillRect(cx+26,474,150,8);
-    }
-    x.fillStyle = "#123a2e"; x.fillRect(64,622,560,10);
-    x.fillStyle = "#dfe7dd"; x.fillRect(640,622,576,10);
-    return c;
-  }
-  var uiA = uiTexture(0), uiB = uiTexture(1);
+  ctx.fillStyle = "#123a2e"; ctx.fillRect(0, 0, 1920, 1080);
 
-  var GLYPHS = ["const","if (","return","{ }","=>","let","await","for","true","null","0x1F","[]",".map","async"];
-  var tokens = [];
-  for (var i = 0; i < 72; i++) {
-    var angle = rnd() * Math.PI * 2, radius = Math.sqrt(rnd()) * 2.9;
-    tokens.push({
-      glyph: GLYPHS[i % GLYPHS.length],
-      heap: [Math.cos(angle)*radius, -0.82 + rnd()*1.0, Math.sin(angle)*radius*0.62],
-      rot: (rnd() - 0.5) * 0.5,
-      col: i % 9, row: Math.floor(i / 9),
-      phase: rnd() * 6.28
+  // ---- Scene 1: definition (0-16) ----
+  if (t < 16) {
+    alpha(reveal(0.4, 0.7, t), function () {
+      label("Vibe coding", 140, 190, 118, INK, "left", 900);
+    });
+    alpha(reveal(2.0, 0.6, t), function () {
+      label("AI jadi tukang ketik kode.", 146, 300, 44, ACC, "left", 700);
+    });
+    node(520, 640, 380, 180, "Kamu", "ide · rasa · arah", reveal(3.2, 0.5, t), t > 6.5 && t < 9.5);
+    node(1400, 640, 380, 180, "AI", "menulis kode", reveal(4.2, 0.5, t), t > 6.5 && t < 9.5);
+    var lp = reveal(5.2, 0.9, t);
+    line(720, 640, 1200, 640, lp);
+    if (lp > 0.9 && t < 11) dot(720, 640, 1200, 640, (t - 6.1) % 1.6 / 1.6);
+    alpha(reveal(8.4, 0.6, t), function () {
+      label("lewat percakapan bahasa sehari-hari", 960, 860, 40, DIM, "center", 700);
     });
   }
 
-  // Ground and floor.
-  ctx.fillStyle = "#123a2e"; ctx.fillRect(0,0,1920,1080);
-  var floorCorners = [[-40,-1.12,-40],[40,-1.12,-40],[40,-1.12,40],[-40,-1.12,40]].map(project);
-  if (floorCorners.every(Boolean)) {
-    ctx.fillStyle = "#174438";
-    ctx.beginPath();
-    ctx.moveTo(floorCorners[0].x, floorCorners[0].y);
-    for (var q = 1; q < 4; q++) ctx.lineTo(floorCorners[q].x, floorCorners[q].y);
-    ctx.closePath(); ctx.fill();
+  // ---- Scene 2: Karpathy (16-28) ----
+  if (t >= 16 && t < 28) {
+    var u = t - 16;
+    alpha(reveal(0.3, 0.7, u), function () {
+      label("Istilah ini dipopulerkan", 140, 210, 66, INK, "left", 800);
+    });
+    var lp2 = reveal(1.2, 1.0, u);
+    line(280, 560, 1640, 560, lp2, BORDER);
+    var mk = reveal(2.4, 0.5, u);
+    if (mk > 0) {
+      ctx.save(); ctx.globalAlpha = mk; ctx.fillStyle = ACC;
+      ctx.beginPath(); ctx.arc(960, 560, 16, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      label("awal 2025", 960, 490, 42, ACC, "center", 800);
+      alpha(reveal(3.2, 0.6, u), function () {
+        label("Andrej Karpathy", 960, 660, 74, INK, "center", 900);
+      });
+    }
+    alpha(reveal(5.0, 0.8, u), function () {
+      mono("dari sintaks → ke percakapan", 960, 800, 34, DIM, "center");
+    });
   }
 
-  function drawBillboard(img, wx, wy, wz, ww, wh, opacity) {
-    if (opacity <= 0.01) return;
-    var p = project([wx, wy, wz]);
-    if (!p) return;
-    var s = focal / p.z;
-    var wpx = ww * s, hpx = wh * s;
-    if (wpx > 12000 || hpx > 12000) return;
-    ctx.save(); ctx.globalAlpha = clamp(opacity, 0, 1);
-    ctx.drawImage(img, p.x - wpx/2, p.y - hpx/2, wpx, hpx);
+  // ---- Scene 3: old way vs new way (28-46) ----
+  if (t >= 28 && t < 46) {
+    var u = t - 28;
+    alpha(reveal(0.2, 0.8, u), function () {
+      label("Dulu: hafal sintaks, baris demi baris", 140, 180, 48, INK, "left", 800);
+    });
+    for (var i = 0; i < 13; i++) {
+      var p = reveal(1.0 + i * 0.12, 0.35, u);
+      if (p <= 0) continue;
+      ctx.save(); ctx.globalAlpha = p * (1 - reveal(12.0, 1.5, u) * 0.65);
+      var w = 520 + ((i * 97) % 320);
+      ctx.fillStyle = i === 8 ? WARN : "#3d5c50";
+      rr(150, 260 + i * 48, w, 22, 8); ctx.fill();
+      ctx.restore();
+    }
+    alpha(reveal(4.0, 0.4, u) * (1 - reveal(12.0, 1.5, u) * 0.65), function () {
+      label("error!", 720, 260 + 8 * 48 + 11, 30, WARN, "left", 800);
+    });
+    var np = reveal(8.0, 0.7, u);
+    alpha(np, function () {
+      ctx.fillStyle = CARD; ctx.strokeStyle = ACC; ctx.lineWidth = 4;
+      rr(1080, 360, 700, 260, 22); ctx.fill(); ctx.stroke();
+      label("Sekarang: jelaskan hasilnya", 1130, 440, 40, INK, "left", 800);
+      label("dalam bahasa sehari-hari", 1130, 510, 34, DIM, "left", 700);
+      ctx.fillStyle = ACC; ctx.fillRect(1130, 566, 320, 6);
+    });
+  }
+
+  // ---- Scene 4: worked example (46-64) ----
+  if (t >= 46 && t < 64) {
+    var u = t - 46;
+    alpha(reveal(0.2, 0.6, u), function () {
+      label("Sampaikan niat", 140, 170, 58, INK, "left", 800);
+    });
+    ctx.fillStyle = CARD; ctx.strokeStyle = BORDER; ctx.lineWidth = 2;
+    rr(140, 260, 1640, 220, 20); ctx.fill(); ctx.stroke();
+    var words = ["Buatkan", "halaman", "catatan", "harian,", "tema", "gelap", "tenang,", "tombol", "simpan", "di bawah."];
+    var x = 180;
+    for (var k = 0; k < words.length; k++) {
+      var wp = reveal(1.2 + k * 0.22, 0.18, u);
+      if (wp > 0) { ctx.save(); ctx.globalAlpha = wp; mono(words[k], x, 370, 30, INK); ctx.restore(); }
+      ctx.font = "30px JBM, monospace";
+      x += ctx.measureText(words[k] + " ").width;
+    }
+    node(420, 700, 400, 170, "Niat", "kalimat biasa", reveal(7.0, 0.5, u));
+    node(960, 700, 400, 170, "AI tulis kode", "dalam hitungan detik", reveal(8.0, 0.5, u));
+    node(1500, 700, 400, 170, "Coba jalankan", "langsung lihat hasil", reveal(9.0, 0.5, u));
+    var e1 = reveal(10.0, 0.7, u), e2 = reveal(11.0, 0.7, u);
+    line(620, 700, 760, 700, e1); line(1160, 700, 1300, 700, e2);
+    if (e1 > 0.9) dot(620, 700, 760, 700, (u - 10.7) % 1.3 / 1.3);
+    if (e2 > 0.9) dot(1160, 700, 1300, 700, (u - 11.7) % 1.3 / 1.3);
+  }
+
+  // ---- Scene 5: correction loop (64-80) ----
+  if (t >= 64 && t < 80) {
+    var u = t - 64;
+    alpha(reveal(0.2, 0.6, u), function () {
+      label("Koreksi lewat rasa dan gejala", 140, 170, 52, INK, "left", 800);
+    });
+    var pts = [[520,560],[1380,560],[1380,880],[520,880]];
+    var names = ["Lihat hasil", "Rasa / error", "Bilang ke AI", "AI ubah lagi"];
+    var act = Math.floor(u / 2.2) % 4;
+    for (var s = 0; s < 4; s++) {
+      var p = reveal(1.0 + s * 0.45, 0.5, u);
+      node(pts[s][0], pts[s][1], 330, 130, names[s], null, p, s === act);
+      var nx = pts[(s + 1) % 4], p2 = reveal(2.2 + s * 0.45, 0.7, u);
+      line(pts[s][0], pts[s][1], nx[0], nx[1], p2, BORDER);
+      if (p2 > 0.9) dot(pts[s][0], pts[s][1], nx[0], nx[1], (u * 1.6 + s * 0.25) % 1);
+    }
+    alpha(reveal(3.0, 0.8, u), function () {
+      mono("tanpa perlu paham struktur kode sejak awal", 960, 1020, 32, DIM, "center");
+    });
+  }
+
+  // ---- Scene 6: pros & cons (80-94) ----
+  if (t >= 80 && t < 94) {
+    var u = t - 80;
+    if (u < 14) {
+      alpha(reveal(0.2, 0.6, u), function () { label("Kelebihan", 140, 180, 76, ACC, "left", 900); });
+      var bars = ["Prototipe cepat", "Alat pribadi", "Eksperimen ide"];
+      for (var b = 0; b < 3; b++) {
+        var bp = reveal(1.4 + b * 0.8, 1.0, u);
+        if (bp <= 0) continue;
+        ctx.save(); ctx.globalAlpha = bp;
+        label(bars[b], 160, 380 + b * 170, 42, INK, "left", 800);
+        ctx.fillStyle = "#2f6551"; rr(160, 430 + b * 170, 1300, 26, 10); ctx.fill();
+        ctx.fillStyle = ACC; rr(160, 430 + b * 170, 1300 * easeOut(bp), 26, 10); ctx.fill();
+        ctx.restore();
+      }
+    } else {
+      alpha(reveal(14.0, 0.5, u), function () { label("Keterbatasan", 140, 180, 76, WARN, "left", 900); });
+      var items = ["Kode bisa berantakan", "Kurang efisien", "Celah keamanan", "Perlu peninjauan teknis"];
+      for (var q = 0; q < items.length; q++) {
+        var qp = reveal(14.5 + q * 0.5, 0.5, u);
+        if (qp > 0) {
+          ctx.save(); ctx.globalAlpha = qp;
+          ctx.fillStyle = WARN; ctx.beginPath(); ctx.arc(190, 390 + q * 130, 12, 0, Math.PI * 2); ctx.fill();
+          label(items[q], 240, 390 + q * 130, 46, INK, "left", 700);
+          ctx.restore();
+        }
+      }
+    }
+  }
+
+  // ---- Scene 7: end (94-101) ----
+  if (t >= 94) {
+    ctx.fillStyle = "#123a2e"; ctx.fillRect(0, 0, 1920, 1080);
+    var ep = reveal(0.2, 0.6, t - 94);
+    ctx.save(); ctx.globalAlpha = ep;
+    ctx.fillStyle = ACC; ctx.fillRect(140, 430, 220, 5);
     ctx.restore();
+    alpha(ep, function () {
+      label("Luwes, berbasis dialog —", 140, 520, 68, INK, "left", 900);
+      label("tapi hati-hati ", 140, 610, 68, INK, "left", 900);
+      label("saat naik kelas.", 735, 610, 68, ACC, "left", 900);
+    });
   }
 
-  // Final UI behind everything, revealed on the dive.
-  var finalOpacity = seg(25.3, 26.9, t) * (t >= 28 ? 0 : 1);
-  drawBillboard(uiB, 0, 0.9, -7, 15.5, 8.7, finalOpacity);
-
-  // Contact shadow.
-  var shadowOpacity = 0.35 * (1 - seg(13.2, 16.4, t));
-  if (shadowOpacity > 0.01) {
-    var sp = project([0, -1.1, 0]);
-    if (sp) {
-      ctx.save(); ctx.globalAlpha = shadowOpacity;
-      var g = ctx.createRadialGradient(sp.x, sp.y, 5, sp.x, sp.y, 150);
-      g.addColorStop(0, "rgba(0,0,0,0.8)"); g.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = g; ctx.beginPath();
-      ctx.ellipse(sp.x, sp.y, 170, 65, 0, 0, Math.PI*2); ctx.fill(); ctx.restore();
+  // Quick dip at scene seams.
+  var seams = [16, 28, 46, 64, 80, 94];
+  for (var si = 0; si < seams.length; si++) {
+    var d = Math.abs(t - seams[si]);
+    if (d < 0.28) {
+      ctx.fillStyle = "rgba(8,26,20," + (0.55 * (1 - d / 0.28)).toFixed(3) + ")";
+      ctx.fillRect(0, 0, 1920, 1080);
     }
-  }
-
-  // Tokens, sorted back to front.
-  var drawn = [];
-  for (var j = 0; j < tokens.length; j++) {
-    var tk = tokens[j];
-    var appear = j < 56 ? mix(0.45, 1, seg(0, 0.9, t)) : seg(3.5, 4.3, t);
-    var stagger = 13.2 + (j % 9) * 0.012 + Math.floor(j / 9) * 0.008;
-    var toGrid = seg(stagger, 16.2, t);
-    var fade = 1 - seg(16.6, 18.2, t);
-    var op = appear * fade;
-    if (op <= 0.02) continue;
-    var jitter = Math.sin(t * 7 + tk.phase) * 0.018 * (1 - seg(1.4, 2.2, t));
-    var p3 = [
-      mix(tk.heap[0], (tk.col-4)*0.72, toGrid) + jitter,
-      mix(tk.heap[1], 0.9 + (tk.row-3.5)*0.46, toGrid),
-      mix(tk.heap[2], 0.12, toGrid)
-    ];
-    var pr = project(p3);
-    if (!pr) continue;
-    drawn.push({ pr: pr, op: op, rot: mix(tk.rot, 0, toGrid), glyph: tk.glyph, idx: j });
-  }
-  drawn.sort(function (a, b) { return b.pr.z - a.pr.z; });
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  for (var d = 0; d < drawn.length; d++) {
-    var it = drawn[d], s = focal / it.pr.z;
-    var w = 0.62 * s, h = 0.22 * s;
-    if (w < 1 || w > 4000) continue;
-    ctx.save(); ctx.globalAlpha = it.op;
-    ctx.translate(it.pr.x, it.pr.y); ctx.rotate(it.rot);
-    ctx.fillStyle = "#d8d2c4"; ctx.fillRect(-w/2, -h/2, w, h);
-    ctx.fillStyle = "#c3bcac"; ctx.fillRect(-w/2, -h/2, w, Math.max(1, h*0.07));
-    ctx.fillStyle = "#2b3a33"; ctx.font = Math.max(7, Math.round(h*0.55)) + "px JBM, monospace";
-    ctx.fillText(it.glyph, 0, 1); ctx.restore();
-  }
-
-  // Error underline on token 7.
-  var errA = seg(2.1, 2.5, t) * (1 - seg(12.6, 13.1, t));
-  if (errA > 0.02 && drawn.length) {
-    var anchor = null;
-    for (var z = 0; z < drawn.length; z++) if (drawn[z].idx === 7) { anchor = drawn[z]; break; }
-    if (anchor) {
-      ctx.save(); ctx.globalAlpha = errA; ctx.fillStyle = "#e4574a";
-      var ew = 0.72 * focal / anchor.pr.z;
-      ctx.fillRect(anchor.pr.x - ew/2, anchor.pr.y + 13, ew, 4); ctx.restore();
-    }
-  }
-
-  // Screen with UI, boot scale and layout swap.
-  var screenIn = seg(16.8, 18.6, t), afterDive = 1 - seg(25.0, 26.1, t);
-  var bootY = mix(0.04, 1, seg(18.0, 19.2, t));
-  var swap = seg(20.2, 21.2, t);
-  ctx.save();
-  ctx.globalAlpha = screenIn * afterDive;
-  var bezP = project([0,0.9,0]);
-  if (bezP) {
-    var sb = focal / bezP.z, bw = 6.72*sb, bh = 3.92*sb*bootY;
-    ctx.fillStyle = "#1c2d25"; ctx.fillRect(bezP.x-bw/2, bezP.y-bh/2, bw, bh);
-  }
-  ctx.restore();
-  drawBillboard(uiA, 0, 0.9, 0, 6.4, 3.6*bootY, screenIn * (1-swap) * afterDive);
-  drawBillboard(uiB, 0, 0.9, 0.01, 6.4, 3.6*bootY, screenIn * swap * afterDive);
-
-  // Overlays.
-  function ovl(id, start, dur, fadeIn) {
-    var el = document.getElementById(id);
-    var lt = t - start;
-    if (lt < 0 || lt > dur) { el.style.display = "none"; return; }
-    el.style.display = "block";
-    var a = Math.min(1, lt / (fadeIn || 0.3));
-    el.style.opacity = Math.max(0, Math.min(a, (dur - lt) / 0.2));
-    el.style.filter = "blur(" + ((1-a)*8).toFixed(2) + "px)";
-  }
-  ovl("hook-label", 0.4, 2.2, 0.3);
-  ovl("hook-error", 2.3, 2.5, 0.34);
-  ovl("hook-count", 3.4, 1.4, 0.2);
-  ovl("tension-main", 5.2, 3.5, 0.38);
-  ovl("tension-sub", 6.0, 2.7, 0.24);
-  ovl("reveal-vibe", 9.3, 3.5, 0.42);
-  ovl("reveal-coding", 9.5, 3.3, 0.42);
-  ovl("reveal-sub", 10.2, 2.6, 0.3);
-  ovl("proof-label", 13.2, 6.5, 0.3);
-  ovl("proof-rule", 13.8, 6.0, 0.6);
-  ovl("steer-label", 20.2, 2.6, 0.28);
-  ovl("steer-rule", 20.4, 2.4, 0.42);
-  ovl("steer-text", 20.5, 2.3, 0.34);
-  ovl("payoff-band", 23.9, 3.9, 0.25);
-  ovl("payoff-line", 24.2, 3.6, 0.4);
-
-  var words = document.querySelectorAll("#prompt-text span");
-  for (var w = 0; w < words.length; w++) {
-    var wt = 13.9 + w * 0.09;
-    words[w].style.opacity = clamp((t - wt) / 0.12, 0, 1);
-  }
-  var promptEl = document.getElementById("prompt-text");
-  promptEl.style.display = (t >= 13.9 && t <= 19.8) ? "block" : "none";
-
-  var endEl = document.getElementById("end");
-  if (t >= 28) {
-    endEl.style.visibility = "visible";
-    var ea = Math.min(1, (t - 28.2) / 0.38);
-    endEl.style.opacity = 1;
-    document.getElementById("end-rule").style.transform = "scaleX(" + clamp((t-28.1)/0.4, 0.02, 1) + ")";
-    document.getElementById("end-line").style.opacity = ea;
-    document.getElementById("end-line").style.filter = "blur(" + ((1-ea)*8).toFixed(2) + "px)";
-  } else {
-    endEl.style.visibility = "hidden";
   }
   document.title = "READY " + t;
 })();

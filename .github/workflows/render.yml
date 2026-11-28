@@ -1,4 +1,4 @@
-name: Render vibe coding video
+name: Render vibe coding explainer v2 (diagram + SFX)
 
 on:
   workflow_dispatch:
@@ -14,18 +14,16 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
-
       - uses: browser-actions/setup-chrome@v1
         id: setup-chrome
-
       - name: Render shard ${{ matrix.shard }}
         env:
           SHARD: ${{ matrix.shard }}
           CHROME: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: |
           mkdir -p frames
-          START=$((SHARD * 90))
-          END=$((START + 89))
+          START=$((SHARD * 303))
+          END=$((START + 302))
           for i in $(seq $START $END); do
             ti=$((i * 1000 / 24))
             t=$(printf '%d.%03d' $((ti / 1000)) $((ti % 1000)))
@@ -36,7 +34,6 @@ jobs:
               "file://$PWD/frame.html?t=$t" >/dev/null 2>&1
           done
           echo "shard $SHARD: $(ls frames | wc -l) frames"
-
       - uses: actions/upload-artifact@v4
         with:
           name: frames-${{ matrix.shard }}
@@ -48,30 +45,43 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/download-artifact@v4
         with:
           pattern: frames-*
           path: frames
           merge-multiple: true
-
       - name: Install ffmpeg
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
-
-      - name: Encode MP4 with Indonesian voiceover
+      - name: Encode MP4 with voiceover + sound effects
         run: |
           mkdir -p output
           echo "frames: $(ls frames | wc -l)"
-          ffmpeg -y -framerate 24 -i frames/f_%04d.png \
-            -i assets/voiceover.mp3 \
+          inputs=(-framerate 24 -i frames/f_%04d.png -i assets/voiceover.mp3)
+          filters="[1:a]volume=1.0[v]"
+          idx=2
+          n=0
+          for spec in "click.mp3:3200" "whoosh-short.mp3:16000" \
+                      "key-press.mp3:47000" "pop.mp3:54000" \
+                      "whoosh-short.mp3:64000" "sparkle.mp3:80000" \
+                      "error.mp3:87000" "riser.mp3:90000"; do
+            file="${spec%%:*}"
+            ms="${spec##*:}"
+            inputs+=(-i "assets/sfx/$file")
+            filters="${filters};[${idx}:a]adelay=${ms}|${ms},volume=0.18[a${n}]"
+            idx=$((idx + 1))
+            n=$((n + 1))
+          done
+          filters="${filters};[v]"
+          for j in $(seq 0 $((n - 1))); do filters="${filters}[a${j}]"; done
+          filters="${filters}amix=inputs=$((n + 1)):normalize=0,apad=pad_dur=101[out]"
+          ffmpeg -y "${inputs[@]}" -filter_complex "$filters" \
+            -map 0:v:0 -map "[out]" \
             -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
-            -c:a aac -b:a 160k -af apad -shortest \
-            output/vibe-coding.mp4
-
+            -c:a aac -b:a 160k output/vibe-coding-explainer-v2.mp4
       - uses: actions/upload-artifact@v4
         with:
           name: video
-          path: output/vibe-coding.mp4
+          path: output/vibe-coding-explainer-v2.mp4
           retention-days: 7

@@ -1,5 +1,9 @@
 name: Re-encode video from existing frames
 
+permissions:
+  actions: read
+  contents: read
+
 on:
   workflow_dispatch:
     inputs:

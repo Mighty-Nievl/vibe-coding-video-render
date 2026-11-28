@@ -59,6 +59,7 @@ jobs:
       - name: Build voiceover and caption timing from naskah
         env:
           NASKAH: ${{ inputs.naskah }}
+          VIDEO_MODE: max
         run: |
           mkdir -p assets
           printf '%s' "$NASKAH" > assets/naskah.txt

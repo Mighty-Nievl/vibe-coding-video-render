@@ -86,8 +86,10 @@ subprocess.run([
     "-b:a", "192k", "assets/voiceover.mp3",
 ], check=True, capture_output=True)
 
+import os
+mode = os.environ.get("VIDEO_MODE", "caption")
 Path("data.js").write_text(
-    "window.__VIDEO_DATA=" + json.dumps({"duration": TARGET, "segments": scaled}, ensure_ascii=False) + ";\n",
+    "window.__VIDEO_DATA=" + json.dumps({"duration": TARGET, "mode": mode, "segments": scaled}, ensure_ascii=False) + ";\n",
     encoding="utf-8",
 )
 print(f"segments={len(segments)} raw={raw_total:.1f}s factor={factor:.3f} target={TARGET}s")

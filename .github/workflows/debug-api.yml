@@ -7,9 +7,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: GET /api/health
-        run: curl -sS -i https://video-dashboard-8q3.pages.dev/api/health
-      - name: GET /api/jobs
-        run: curl -sS -i https://video-dashboard-8q3.pages.dev/api/jobs
-      - name: GET /api/jobs (status sync)
-        run: curl -sS https://video-dashboard-8q3.pages.dev/api/jobs
+      - name: Auth check
+        run: curl -sS -i https://video-dashboard-8q3.pages.dev/api/jobs | head -n 5
+      - name: Jobs with key
+        run: curl -sS -H 'x-dashboard-key: vibe-2026' https://video-dashboard-8q3.pages.dev/api/jobs | head -c 300
+      - name: Videos with key
+        run: curl -sS -H 'x-dashboard-key: vibe-2026' https://video-dashboard-8q3.pages.dev/api/videos

@@ -2,8 +2,6 @@ name: Upload existing video artifact to dashboard
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
     inputs:
       run_id:
         description: "Run ID with the video artifact"

@@ -2,8 +2,15 @@ name: Render vibe coding explainer v2 (diagram + SFX)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
+    inputs:
+      title:
+        description: "Judul video (dari dashboard)"
+        required: false
+        default: "Vibe coding"
+      naskah:
+        description: "Naskah narasi (dari dashboard)"
+        required: false
+        default: ""
 
 jobs:
   render:

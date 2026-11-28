@@ -1,0 +1,24 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: transparent; font-family: Inter, sans-serif; }
+    .line { position: absolute; color: #f4efe6; }
+    #hook-label { left: 140px; top: 150px; font: 500 32px "JetBrains Mono", monospace; color: #ffc24a; letter-spacing: 0.02em; }
+    #hook-error { left: 140px; top: 742px; font: 900 98px Inter, sans-serif; letter-spacing: -0.045em; }
+    #hook-count { left: 144px; top: 880px; font: 500 34px "JetBrains Mono", monospace; color: #d8d2c4; }
+  </style>
+  <div id="root" data-composition-id="text-hook" data-width="1920" data-height="1080">
+    <div id="hook-label" class="clip line" data-start="0.4" data-duration="2.2">Fix. Run. Fix. Run.</div>
+    <div id="hook-error" class="clip line" data-start="2.3" data-duration="2.5">One more error.</div>
+    <div id="hook-count" class="clip line" data-start="3.4" data-duration="1.4">3 → 4</div>
+  </div>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      tl.fromTo("#hook-label", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power4.out" }, 0.4);
+      tl.fromTo("#hook-error", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.34, ease: "expo.out" }, 2.3);
+      tl.fromTo("#hook-count", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, 3.4);
+      window.__timelines["text-hook"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

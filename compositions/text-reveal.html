@@ -1,0 +1,23 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: transparent; font-family: Inter, sans-serif; }
+    #reveal-vibe { position: absolute; left: 300px; top: 300px; font: 900 148px Inter, sans-serif; letter-spacing: -0.045em; color: #f4efe6; }
+    #reveal-coding { position: absolute; left: 300px; top: 452px; font: 900 148px Inter, sans-serif; letter-spacing: -0.045em; color: #ffc24a; }
+    #reveal-sub { position: absolute; left: 306px; top: 662px; font: 500 34px Inter, sans-serif; color: #d8d2c4; }
+  </style>
+  <div id="root" data-composition-id="text-reveal" data-width="1920" data-height="1080">
+    <div id="reveal-vibe" class="clip" data-start="0.3" data-duration="3.5">Vibe</div>
+    <div id="reveal-coding" class="clip" data-start="0.5" data-duration="3.3">coding</div>
+    <div id="reveal-sub" class="clip" data-start="1.2" data-duration="2.6">Say what you want. Let the machine write it.</div>
+  </div>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      tl.fromTo("#reveal-vibe", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.42, ease: "expo.out" }, 0.3);
+      tl.fromTo("#reveal-coding", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.42, ease: "expo.out" }, 0.5);
+      tl.fromTo("#reveal-sub", { opacity: 0, filter: "blur(5px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power4.out" }, 1.2);
+      window.__timelines["text-reveal"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

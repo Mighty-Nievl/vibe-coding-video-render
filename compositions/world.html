@@ -1,0 +1,256 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #123a2e; }
+    #world-canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+  </style>
+  <div id="root" data-composition-id="world" data-width="1920" data-height="1080">
+    <canvas id="world-canvas"></canvas>
+  </div>
+  <script>
+    (function () {
+      var canvas = document.getElementById("world-canvas");
+      var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(1);
+      renderer.setSize(1920, 1080, false);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x123a2e);
+      var camera = new THREE.PerspectiveCamera(38, 1920 / 1080, 0.1, 120);
+
+      function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+      function smooth(v) { return v * v * (3 - 2 * v); }
+      function seg(t, a, b) { return smooth(clamp((t - a) / (b - a), 0, 1)); }
+      function mix(a, b, u) { return a + (b - a) * u; }
+      function keysAt(t, keys) {
+        var i = 0;
+        while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
+        var a = keys[i], b = keys[i + 1];
+        var u = a[0] === b[0] ? 0 : smooth(clamp((t - a[0]) / (b[0] - a[0]), 0, 1));
+        return [mix(a[1], b[1], u), mix(a[2], b[2], u), mix(a[3], b[3], u)];
+      }
+      function mulberry32(a) {
+        return function () {
+          a |= 0; a = (a + 0x6d2b79f5) | 0;
+          var t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      var rnd = mulberry32(20261128);
+
+      // Studio: floor, key, rim, ambient.
+      var floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(80, 80),
+        new THREE.MeshStandardMaterial({ color: 0x174438, roughness: 1, metalness: 0 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -1.12;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+      var key = new THREE.DirectionalLight(0xffe6c4, 2.2);
+      key.position.set(-5, 8, 6);
+      key.castShadow = true;
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.camera.left = -10; key.shadow.camera.right = 10;
+      key.shadow.camera.top = 10; key.shadow.camera.bottom = -10;
+      scene.add(key);
+      var rim = new THREE.DirectionalLight(0x9fd8ff, 1.1);
+      rim.position.set(6, 3, -5);
+      scene.add(rim);
+
+      // Contact shadow under the heap.
+      var shadowCanvas = document.createElement("canvas");
+      shadowCanvas.width = shadowCanvas.height = 256;
+      var sx = shadowCanvas.getContext("2d");
+      var grad = sx.createRadialGradient(128, 128, 10, 128, 128, 128);
+      grad.addColorStop(0, "rgba(0,0,0,0.75)");
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      sx.fillStyle = grad; sx.fillRect(0, 0, 256, 256);
+      var contact = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.4, 3.2),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, opacity: 0.35, depthWrite: false })
+      );
+      contact.rotation.x = -Math.PI / 2;
+      contact.position.set(0, -1.1, 0);
+      scene.add(contact);
+
+      // Code tokens: matte clay slabs with monospace glyphs.
+      var GLYPHS = ["const", "if (", "return", "{ }", "=>", "let", "await", "for", "true", "null", "0x1F", "[]", ".map", "async"];
+      function glyphTexture(text) {
+        var c = document.createElement("canvas");
+        c.width = 512; c.height = 128;
+        var x = c.getContext("2d");
+        x.fillStyle = "#d8d2c4"; x.fillRect(0, 0, 512, 128);
+        x.fillStyle = "#c3bcac"; x.fillRect(0, 0, 512, 8); x.fillRect(0, 120, 512, 8);
+        x.fillStyle = "#2b3a33";
+        x.font = '600 52px "JetBrains Mono", monospace';
+        x.textAlign = "center"; x.textBaseline = "middle";
+        x.fillText(text, 256, 66);
+        var tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+      var tokenGeo = new THREE.BoxGeometry(0.62, 0.22, 0.08);
+      var tokens = [];
+      for (var i = 0; i < 72; i++) {
+        var mat = new THREE.MeshStandardMaterial({
+          map: glyphTexture(GLYPHS[i % GLYPHS.length]),
+          roughness: 0.55, metalness: 0, transparent: true, opacity: 1
+        });
+        var mesh = new THREE.Mesh(tokenGeo, mat);
+        mesh.castShadow = true;
+        var angle = rnd() * Math.PI * 2;
+        var radius = Math.sqrt(rnd()) * 2.9;
+        var heap = new THREE.Vector3(
+          Math.cos(angle) * radius,
+          -0.82 + rnd() * 1.0,
+          Math.sin(angle) * radius * 0.62
+        );
+        var heapRot = new THREE.Euler((rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.8, (rnd() - 0.5) * 0.36);
+        var col = i % 9, row = Math.floor(i / 9);
+        var grid = new THREE.Vector3((col - 4) * 0.72, 0.9 + (row - 3.5) * 0.46, 0.12);
+        mesh.position.copy(heap);
+        mesh.rotation.copy(heapRot);
+        scene.add(mesh);
+        tokens.push({ mesh: mesh, heap: heap, heapRot: heapRot, grid: grid, phase: rnd() * 6.28 });
+      }
+
+      // Red error underline on one token.
+      var errorBar = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.72, 0.035),
+        new THREE.MeshBasicMaterial({ color: 0xe4574a, transparent: true, opacity: 1, depthWrite: false })
+      );
+      errorBar.position.z = 0.16;
+      scene.add(errorBar);
+
+      // UI texture for the built app, two layouts for the steer beat.
+      function uiTexture(variant) {
+        var c = document.createElement("canvas");
+        c.width = 1280; c.height = 720;
+        var x = c.getContext("2d");
+        x.fillStyle = "#f4efe6"; x.fillRect(0, 0, 1280, 720);
+        x.fillStyle = "#123a2e"; x.fillRect(0, 0, 1280, 96);
+        x.fillStyle = "#f4efe6"; x.font = '700 34px Inter, sans-serif'; x.fillText("northstar", 48, 61);
+        x.fillStyle = "#ffc24a"; x.fillRect(1080, 24, 152, 48);
+        x.fillStyle = "#123a2e"; x.font = '600 22px Inter, sans-serif'; x.fillText("Get started", 1102, 55);
+        x.fillStyle = "#123a2e"; x.font = '800 56px Inter, sans-serif';
+        x.fillText("Ship your next idea", 64, 190);
+        x.fillStyle = "#5c6b62"; x.font = '400 26px Inter, sans-serif';
+        x.fillText("A calmer way to build, from first line to live.", 64, 236);
+        var accent = variant === 0 ? 2 : 0;
+        var labels = ["Plan", "Build", "Launch"];
+        for (var k = 0; k < 3; k++) {
+          var cx = 64 + k * 384;
+          var isAccent = k === accent;
+          x.fillStyle = isAccent ? "#ffc24a" : "#dfe7dd";
+          x.fillRect(cx, 306, 352, 250);
+          x.fillStyle = "#123a2e";
+          x.font = '700 30px Inter, sans-serif';
+          x.fillText(labels[k], cx + 26, 360);
+          x.fillStyle = isAccent ? "#5a4212" : "#52655a";
+          x.font = '400 22px Inter, sans-serif';
+          x.fillText(isAccent ? "This is the one you steer." : "From a sentence to a screen.", cx + 26, 404);
+          x.fillRect(cx + 26, 448, 210, 8);
+          x.fillRect(cx + 26, 474, 150, 8);
+        }
+        x.fillStyle = "#123a2e"; x.fillRect(64, 622, 560, 10);
+        x.fillStyle = "#dfe7dd"; x.fillRect(640, 622, 576, 10);
+        var tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      var screenGroup = new THREE.Group();
+      screenGroup.position.set(0, 0.9, 0);
+      scene.add(screenGroup);
+      var bezel = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.72, 3.92),
+        new THREE.MeshStandardMaterial({ color: 0x1c2d25, roughness: 0.7, transparent: true, opacity: 0 })
+      );
+      bezel.position.z = -0.02;
+      screenGroup.add(bezel);
+      var screenA = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.4, 3.6),
+        new THREE.MeshBasicMaterial({ map: uiTexture(0), transparent: true, opacity: 0, side: THREE.DoubleSide })
+      );
+      screenGroup.add(screenA);
+      var screenB = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.4, 3.6),
+        new THREE.MeshBasicMaterial({ map: uiTexture(1), transparent: true, opacity: 0, side: THREE.DoubleSide })
+      );
+      screenB.position.z = 0.01;
+      screenGroup.add(screenB);
+
+      var finalUI = new THREE.Mesh(
+        new THREE.PlaneGeometry(15.5, 8.7),
+        new THREE.MeshBasicMaterial({ map: uiTexture(1), transparent: true, opacity: 0, side: THREE.DoubleSide })
+      );
+      finalUI.position.set(0, 0.9, -7);
+      scene.add(finalUI);
+
+      var camPosKeys = [[0, 0.2, 1.7, 8.8], [5, 0, 1.45, 7.9], [9, 0, 1.15, 7.0], [13, 0, 1.0, 6.8], [20, 0, 0.9, 6.2], [23, 0, 0.9, 5.6], [25, 0, 0.9, 1.4], [26.2, 0, 0.9, -0.5], [28, 0, 0.9, -3.4]];
+      var camTgtKeys = [[0, 0, 0, 0], [13, 0, 0.3, 0], [23, 0, 0.9, 0], [25, 0, 0.9, -1.5], [28, 0, 0.9, -7]];
+
+      function renderAt(time) {
+        var t = clamp(time, 0, 28);
+        var p = keysAt(t, camPosKeys);
+        var look = keysAt(t, camTgtKeys);
+        camera.position.set(p[0], p[1], p[2]);
+        camera.lookAt(look[0], look[1], look[2]);
+
+        var assembleStart = 13.2;
+        for (var i = 0; i < tokens.length; i++) {
+          var tok = tokens[i];
+          var appear = i < 56 ? seg(t, 0, 0.9) : seg(t, 3.5, 4.3);
+          var stagger = 13.2 + (i % 9) * 0.012 + Math.floor(i / 9) * 0.008;
+          var toGrid = seg(t, stagger, 16.2);
+          var fade = 1 - seg(t, 16.6, 18.2);
+          var jitter = Math.sin(t * 7 + tok.phase) * 0.018 * (1 - seg(t, 1.4, 2.2));
+          tok.mesh.position.set(
+            mix(tok.heap.x, tok.grid.x, toGrid) + jitter,
+            mix(tok.heap.y, tok.grid.y, toGrid),
+            mix(tok.heap.z, tok.grid.z, toGrid)
+          );
+          tok.mesh.rotation.set(
+            mix(tok.heapRot.x, 0, toGrid),
+            mix(tok.heapRot.y, 0, toGrid),
+            mix(tok.heapRot.z, 0, toGrid)
+          );
+          tok.mesh.material.opacity = appear * fade;
+          tok.mesh.visible = appear * fade > 0.01;
+        }
+
+        var anchor = tokens[7].mesh;
+        errorBar.position.set(anchor.position.x + 0.02, anchor.position.y - 0.15, anchor.position.z + 0.1);
+        var errA = seg(t, 2.1, 2.5) * (1 - seg(t, 12.6, 13.1));
+        errorBar.material.opacity = errA;
+        errorBar.scale.x = mix(0.2, 1, errA);
+        errorBar.visible = errA > 0.01;
+
+        contact.material.opacity = 0.35 * (1 - seg(t, 13.2, 16.4));
+
+        var screenIn = seg(t, 16.8, 18.6);
+        var afterDive = 1 - seg(t, 25.0, 26.1);
+        screenGroup.scale.y = mix(0.04, 1, seg(t, 18.0, 19.2));
+        bezel.material.opacity = screenIn * afterDive;
+        screenA.material.opacity = screenIn * (1 - seg(t, 20.2, 21.2)) * afterDive;
+        screenB.material.opacity = screenIn * seg(t, 20.2, 21.2) * afterDive;
+        finalUI.material.opacity = seg(t, 25.3, 26.9);
+
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("hf-seek", function (e) { renderAt(e.detail.time); });
+      renderAt(0);
+
+      var tl = gsap.timeline({ paused: true });
+      window.__timelines["world"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

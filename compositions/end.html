@@ -1,0 +1,23 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #123a2e; font-family: Inter, sans-serif; }
+    #end-rule { position: absolute; left: 140px; top: 430px; width: 220px; height: 5px; background: #ffc24a; transform-origin: left center; }
+    #end-line { position: absolute; left: 140px; top: 492px; font: 900 78px Inter, sans-serif; letter-spacing: -0.045em; color: #f4efe6; }
+    #end-accent { color: #ffc24a; }
+  </style>
+  <div id="root" data-composition-id="end" data-width="1920" data-height="1080">
+    <div id="end-rule" class="clip" data-start="0.1" data-duration="1.85"></div>
+    <div id="end-line" class="clip" data-start="0.2" data-duration="1.75">
+      Describe the result. Shape it <span id="end-accent">as it builds.</span>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      tl.fromTo("#end-rule", { scaleX: 0.02 }, { scaleX: 1, duration: 0.4, ease: "power2.inOut" }, 0.1);
+      tl.fromTo("#end-line", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.38, ease: "expo.out" }, 0.2);
+      window.__timelines["end"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

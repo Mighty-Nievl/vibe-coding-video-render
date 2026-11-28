@@ -1,0 +1,26 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: transparent; font-family: Inter, sans-serif; }
+    #proof-label { position: absolute; left: 140px; top: 150px; font: 500 40px Inter, sans-serif; color: #f4efe6; letter-spacing: -0.02em; }
+    #proof-rule { position: absolute; left: 140px; top: 822px; width: 1180px; height: 4px; background: #ffc24a; transform-origin: left center; }
+    #prompt-text { position: absolute; left: 140px; top: 868px; font: 500 46px "JetBrains Mono", monospace; color: #f4efe6; }
+    #prompt-text span { display: inline-block; }
+  </style>
+  <div id="root" data-composition-id="text-proof" data-width="1920" data-height="1080">
+    <div id="proof-label" class="clip" data-start="0.2" data-duration="6.5">You describe it.</div>
+    <div id="proof-rule" class="clip" data-start="0.8" data-duration="6.0"></div>
+    <div id="prompt-text" class="clip" data-start="0.9" data-duration="5.9">
+      <span>Build</span> <span>a</span> <span>landing</span> <span>page</span> <span>with</span> <span>a</span> <span>pricing</span> <span>table</span>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      tl.fromTo("#proof-label", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power4.out" }, 0.2);
+      tl.fromTo("#proof-rule", { scaleX: 0.02 }, { scaleX: 1, duration: 0.6, ease: "power2.inOut" }, 0.8);
+      tl.fromTo("#prompt-text span", { opacity: 0.18 }, { opacity: 1, duration: 0.12, ease: "none", stagger: 0.09 }, 0.9);
+      window.__timelines["text-proof"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

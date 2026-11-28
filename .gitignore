@@ -1,0 +1,7 @@
+frames/
+output/
+.hyperframes/
+chrome-headless-shell/
+node_modules/
+.l2s.*
+*.tmp

@@ -1,0 +1,20 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: transparent; font-family: Inter, sans-serif; }
+    #payoff-band { position: absolute; left: 0; top: 742px; width: 1920px; height: 338px; background: rgba(18, 58, 46, 0.88); }
+    #payoff-line { position: absolute; left: 140px; top: 838px; font: 900 96px Inter, sans-serif; letter-spacing: -0.045em; color: #f4efe6; }
+  </style>
+  <div id="root" data-composition-id="text-payoff" data-width="1920" data-height="1080">
+    <div id="payoff-band" class="clip" data-start="0.9" data-duration="3.9"></div>
+    <div id="payoff-line" class="clip" data-start="1.2" data-duration="3.6">It builds while you watch.</div>
+  </div>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      tl.fromTo("#payoff-band", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, 0.9);
+      tl.fromTo("#payoff-line", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "expo.out" }, 1.2);
+      window.__timelines["text-payoff"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

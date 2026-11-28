@@ -1,0 +1,23 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: transparent; font-family: Inter, sans-serif; }
+    #steer-label { position: absolute; left: 140px; top: 150px; font: 500 40px Inter, sans-serif; color: #f4efe6; }
+    #steer-rule { position: absolute; left: 140px; top: 822px; width: 1180px; height: 4px; background: #ffc24a; transform-origin: left center; }
+    #steer-text { position: absolute; left: 140px; top: 868px; font: 500 44px "JetBrains Mono", monospace; color: #f4efe6; }
+  </style>
+  <div id="root" data-composition-id="text-steer" data-width="1920" data-height="1080">
+    <div id="steer-label" class="clip" data-start="0.2" data-duration="2.6">You steer.</div>
+    <div id="steer-rule" class="clip" data-start="0.4" data-duration="2.4"></div>
+    <div id="steer-text" class="clip" data-start="0.5" data-duration="2.3">Make the third card the amber one.</div>
+  </div>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      tl.fromTo("#steer-label", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.28, ease: "power4.out" }, 0.2);
+      tl.fromTo("#steer-rule", { scaleX: 0.02 }, { scaleX: 1, duration: 0.42, ease: "power2.inOut" }, 0.4);
+      tl.fromTo("#steer-text", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.34, ease: "expo.out" }, 0.5);
+      window.__timelines["text-steer"] = tl;
+      tl.seek(0);
+    })();
+  </script>
+</template>

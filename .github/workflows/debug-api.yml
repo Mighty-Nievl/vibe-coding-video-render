@@ -21,5 +21,7 @@ jobs:
           curl -sS -H 'x-dashboard-key: vibe-2026' https://video-dashboard-8q3.pages.dev/api/videos
       - name: Preview video
         run: |
-          curl -sS -o /dev/null -w 'status=%{http_code} bytes=%{size_download}\n' \
+          curl -sS -o /dev/null -w 'full status=%{http_code} bytes=%{size_download}\n' \
             "https://video-dashboard-8q3.pages.dev/api/preview?key=videos%2F46131445279.mp4&k=vibe-2026"
+          curl -sS -H 'Range: bytes=0-1023' -D - -o /dev/null -w 'range status=%{http_code} bytes=%{size_download}\n' \
+            "https://video-dashboard-8q3.pages.dev/api/preview?key=videos%2F46131445279.mp4&k=vibe-2026" | grep -i -E 'HTTP/|content-range|accept-ranges|range status'

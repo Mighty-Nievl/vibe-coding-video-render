@@ -82,7 +82,7 @@ jobs:
           done
           filters="${filters};[v]"
           for j in $(seq 0 $((n - 1))); do filters="${filters}[a${j}]"; done
-          filters="${filters}amix=inputs=$((n + 1)):normalize=0,apad=pad_dur=101[out]"
+          filters="${filters}amix=inputs=$((n + 1)):normalize=0,apad=whole_dur=101[out]"
           ffmpeg -y "${inputs[@]}" -filter_complex "$filters" \
             -map 0:v:0 -map "[out]" \
             -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \

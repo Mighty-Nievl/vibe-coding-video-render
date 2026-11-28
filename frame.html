@@ -102,10 +102,10 @@
     for (var i = 0; i < segs.length; i++) {
       if (time >= segs[i].start) idx = i;
     }
-    var seg = segs[idx];
-    var local = time - seg.start;
+    var currentSeg = segs[idx];
+    var local = time - currentSeg.start;
     var appear = seg(0, 0.5, local);
-    var leave = 1 - seg(seg.duration - 0.4, seg.duration, local);
+    var leave = 1 - seg(currentSeg.duration - 0.4, currentSeg.duration, local);
 
     // Background: slow horizontal signal line + grid ticks.
     ctx.save();
@@ -130,7 +130,7 @@
     ctx.restore();
 
     // Main caption with word-by-word reveal.
-    var lines = wrapText(seg.text, 34);
+    var lines = wrapText(currentSeg.text, 34);
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(appear, leave));
     var y = 420 - (lines.length - 1) * 46;

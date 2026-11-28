@@ -2,23 +2,20 @@ name: Debug dashboard API
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Auth check
-        run: curl -sS -i https://video-dashboard-8q3.pages.dev/api/jobs | head -n 5
-      - name: Jobs with key
-        run: curl -sS -H 'x-dashboard-key: vibe-2026' https://video-dashboard-8q3.pages.dev/api/jobs | head -c 300
-      - name: Videos with key
-        run: curl -sS -H 'x-dashboard-key: vibe-2026' https://video-dashboard-8q3.pages.dev/api/videos
-      - name: Upload test
-        env:
-          TOKEN: ${{ secrets.CF_UPLOAD_TOKEN }}
+      - name: Health
         run: |
-          printf 'test' > /tmp/upload-test.mp4
-          curl -sS -i -X POST "https://video-dashboard-8q3.pages.dev/api/upload?id=upload-test" \
-            -H "x-upload-token: $TOKEN" --data-binary @/tmp/upload-test.mp4
+          curl -sS -i https://video-dashboard-8q3.pages.dev/api/health
+      - name: Jobs
+        run: |
+          curl -sS -H 'x-dashboard-key: vibe-2026' https://video-dashboard-8q3.pages.dev/api/jobs | head -c 300
+      - name: Videos
+        run: |
+          curl -sS -H 'x-dashboard-key: vibe-2026' https://video-dashboard-8q3.pages.dev/api/videos

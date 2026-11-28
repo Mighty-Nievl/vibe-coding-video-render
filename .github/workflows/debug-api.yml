@@ -11,8 +11,5 @@ jobs:
         run: curl -sS -i https://video-dashboard-8q3.pages.dev/api/health
       - name: GET /api/jobs
         run: curl -sS -i https://video-dashboard-8q3.pages.dev/api/jobs
-      - name: POST /api/generate
-        run: |
-          curl -sS -i -X POST https://video-dashboard-8q3.pages.dev/api/generate \
-            -H 'content-type: application/json' \
-            -d '{"title":"Test dashboard","naskah":"Uji endpoint."}'
+      - name: GET /api/jobs (status sync)
+        run: curl -sS https://video-dashboard-8q3.pages.dev/api/jobs

@@ -27,6 +27,8 @@ jobs:
         run: |
           mkdir -p assets
           printf '%s' "$NASKAH" > assets/naskah.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
           python3 -m pip install --quiet edge-tts
           python3 make_video_voice.py
       - uses: browser-actions/setup-chrome@v1

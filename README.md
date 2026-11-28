@@ -15,7 +15,7 @@ Output terbaru:
 ## Suara
 
 - Narasi utama semua pipeline otomatis: **edge-tts** `id-ID-ArdiNeural` dengan prosodi per segmen (`make_storyboard_voice.py`, `make_video_voice.py`, `make_voice.py`).
-- `colab/indonesian_5_voices.ipynb` — 5 suara Indonesia natural (**2 pria, 3 wanita**) dari Colab T4 memakai **`grandhigh/Chatterbox-TTS-Indonesian`** (Apache 2.0, fine-tune Chatterbox pada suara Indonesia). Buka langsung di Colab: `https://colab.research.google.com/github/Mighty-Nievl/vibe-coding-video-render/blob/main/colab/indonesian_5_voices.ipynb`
+- `colab/indonesian_5_voices.ipynb` — 5 suara Indonesia natural (**2 pria, 3 wanita**) dari Colab T4 memakai **`grandhigh/Chatterbox-TTS-Indonesian`** (Apache 2.0, fine-tune Chatterbox pada suara Indonesia). Repo ini private, jadi buka Colab → **File → Upload notebook** lalu pilih file tersebut (link `github/...` tidak akan terbaca tanpa akses repo).
 - `colab_tts.py` + `assets/voiceover_colab.wav` — percobaan lama dengan `facebook/mms-tts-ind` (satu suara, CC-BY-NC). Disimpan sebagai cadangan, tidak dipakai workflow mana pun.
 - `assets/sfx/` — sound effect gratis (Pixabay license), dicampur saat encode.
 

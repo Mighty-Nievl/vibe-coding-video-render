@@ -5,3 +5,7 @@ chrome-headless-shell/
 node_modules/
 .l2s.*
 *.tmp
+remotion/node_modules/
+remotion/out/
+remotion/.cache/
+remotion/public/voiceover.mp3

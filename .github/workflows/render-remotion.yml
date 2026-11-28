@@ -1,0 +1,77 @@
+name: Render Remotion storyboard (55s / 1080x1920)
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Judul video"
+        required: false
+        default: "Vibe Coding Storyboard — Remotion"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: remotion/package-lock.json
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install --quiet edge-tts
+
+      - name: Build 55s voiceover
+        run: python3 make_storyboard_voice.py
+
+      - name: Prepare Remotion public assets
+        run: |
+          mkdir -p remotion/public/fonts
+          cp assets/voiceover.mp3 remotion/public/voiceover.mp3
+          cp assets/fonts/*.woff2 remotion/public/fonts/
+
+      - name: Install Remotion dependencies
+        working-directory: remotion
+        run: npm ci
+
+      - name: Render 1650 frames with Remotion
+        working-directory: remotion
+        run: npx remotion render src/index.ts Storyboard out/render.mp4 --codec=h264 --crf=18 --log=error
+
+      - name: Trim to exactly 55.000s
+        working-directory: remotion
+        run: |
+          ffmpeg -y -i out/render.mp4 -c:v copy -c:a aac -b:a 160k \
+            -af atrim=end=55 -t 55 -movflags +faststart \
+            out/remotion-storyboard.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate \
+            -of default=nw=1 out/remotion-storyboard.mp4
+
+      - name: Upload to dashboard
+        env:
+          TOKEN: ${{ secrets.CF_UPLOAD_TOKEN }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os
+          with open('remotion/out/remotion-storyboard.mp4', 'rb') as f:
+              data = base64.b64encode(f.read()).decode()
+          with open('/tmp/upload.json', 'w') as f:
+              json.dump({'id': os.environ['RUN_ID'], 'data': data}, f)
+          PY
+          curl -sS -X POST "https://video-dashboard-8q3.pages.dev/api/upload" \
+            -H "x-upload-token: $TOKEN" -H 'content-type: application/json' \
+            --data-binary @/tmp/upload.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: remotion/out/remotion-storyboard.mp4
+          retention-days: 7

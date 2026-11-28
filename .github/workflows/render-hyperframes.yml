@@ -16,6 +16,9 @@ jobs:
       - uses: browser-actions/setup-chrome@v1
         id: chrome
 
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - name: Render HyperFrames composition
         env:
           HYPERFRAMES_BROWSER_PATH: ${{ steps.chrome.outputs.chrome-path }}

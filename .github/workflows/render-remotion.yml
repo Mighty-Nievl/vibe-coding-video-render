@@ -21,7 +21,7 @@ on:
         required: false
         default: "55"
       style:
-        description: "cinematic, minimal, tech, story"
+        description: "cinematic, minimal, tech, story, pixel"
         required: false
         default: "cinematic"
       template:
@@ -29,7 +29,7 @@ on:
         required: false
         default: "explainer"
       voice:
-        description: "id-ID, en-US, none"
+        description: "id-ID, pria_1, pria_2, wanita_1, wanita_2, wanita_3, en-US, none"
         required: false
         default: "id-ID"
       props:
@@ -79,9 +79,9 @@ jobs:
           import json, os
           allowed = {
               'aspect': ['16:9', '9:16', '1:1', '4:5'],
-              'style': ['cinematic', 'minimal', 'tech', 'story'],
+              'style': ['cinematic', 'minimal', 'tech', 'story', 'pixel'],
               'template': ['explainer', 'showcase', 'list', 'custom'],
-              'voice': ['id-ID', 'en-US', 'none'],
+              'voice': ['id-ID', 'pria_1', 'pria_2', 'wanita_1', 'wanita_2', 'wanita_3', 'en-US', 'none'],
           }
           defaults = {'aspect': '9:16', 'duration': 55, 'style': 'cinematic',
                       'template': 'explainer', 'voice': 'id-ID'}

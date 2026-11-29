@@ -6,7 +6,7 @@ const {
 
 const MAX = 20_000
 const aspects = ['16:9', '9:16', '1:1', '4:5']
-const styles = ['cinematic', 'minimal', 'tech', 'story', 'pixel']
+const styles = ['cinematic', 'minimal', 'tech', 'story', 'pixel', 'pastel-kids', 'dark-cyber', 'minimal-clean']
 const voices = [
   { value: 'id-ID', label: 'Otomatis (id-ID)' },
   { value: 'pria_1', label: 'Pria 1' },

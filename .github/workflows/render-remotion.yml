@@ -21,7 +21,7 @@ on:
         required: false
         default: "55"
       style:
-        description: "cinematic, minimal, tech, story, pixel"
+        description: "cinematic, minimal, tech, story, pixel, pastel-kids, dark-cyber, minimal-clean"
         required: false
         default: "cinematic"
       template:
@@ -79,7 +79,7 @@ jobs:
           import json, os
           allowed = {
               'aspect': ['16:9', '9:16', '1:1', '4:5'],
-              'style': ['cinematic', 'minimal', 'tech', 'story', 'pixel'],
+              'style': ['cinematic', 'minimal', 'tech', 'story', 'pixel', 'pastel-kids', 'dark-cyber', 'minimal-clean'],
               'template': ['explainer', 'showcase', 'list', 'custom', 'cartoon'],
               'voice': ['id-ID', 'pria_1', 'pria_2', 'wanita_1', 'wanita_2', 'wanita_3', 'en-US', 'none'],
           }

@@ -54,5 +54,16 @@ export const THEMES: Record<ThemeName, Theme> = {
   },
 };
 
-export const themeOf = (style?: string): Theme =>
-  THEMES[(style as ThemeName) in THEMES ? (style as ThemeName) : 'minimal-clean'];
+/** Gaya lama dipetakan ke tema baru supaya tidak semua jadi minimal-clean. */
+const LEGACY_THEME: Record<string, ThemeName> = {
+  cinematic: 'dark-cyber',
+  minimal: 'minimal-clean',
+  tech: 'dark-cyber',
+  story: 'pastel-kids',
+  pixel: 'pixel',
+};
+
+export const themeOf = (style?: string): Theme => {
+  const key = (style && style in THEMES ? style : LEGACY_THEME[style || ''] || 'minimal-clean') as ThemeName;
+  return THEMES[key];
+};

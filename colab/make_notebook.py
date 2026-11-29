@@ -120,6 +120,28 @@ for v in VOICES:
     display(Audio(wav.numpy(), rate=model.sr))
 """)
 
+md("""## Fallback tanpa GPU
+
+Cell di atas butuh T4. Kalau tidak ada GPU, jalankan cell ini: memanggil model Chatterbox-TTS-Indonesian yang sama lewat HF Space. Ini yang dipakai untuk menghasilkan file di `assets/voices_indonesia/`.""")
+code("""!pip -q install gradio_client
+from gradio_client import Client, handle_file
+import shutil, os
+
+TEXT = ("Halo, selamat pagi. Ini adalah contoh suara Bahasa Indonesia yang alami. "
+        "Kami bisa ngobrol pakai bahasa sehari-hari, dan hasilnya terdengar seperti orang bicara langsung.")
+
+space = Client("Alstears/chatterbox-id-clone-api", verbose=False)
+for name in ["pria_1", "pria_2", "wanita_1", "wanita_2"]:
+    r = space.predict(TEXT, handle_file(f"/content/{name}.wav"), "", api_name="/clone_voice")
+    shutil.copyfile(r, f"/content/{name}.wav")
+
+# Referensi 296 Hz sering jadi mask; pakai kontrol ekspresi di Space kedua.
+space2 = Client("dhyield/suara-indonesia", verbose=False)
+r = space2.predict(TEXT, handle_file("/content/wanita_1.wav"), 1, 1.0, 0.8, 0.2, 0.9, False, api_name="/buat")
+shutil.copyfile(r[0] if isinstance(r, (list, tuple)) else r, "/content/wanita_3.wav")
+print("selesai:", [f for f in os.listdir("/content") if f.endswith(".wav") and f.startswith(("pria", "wanita"))])
+""")
+
 code("""# --- Simpan / unduh hasil ---
 !zip -j /content/suara_indonesia_5.zip /content/pria_1.wav /content/pria_2.wav /content/wanita_1.wav /content/wanita_2.wav /content/wanita_3.wav
 from google.colab import files

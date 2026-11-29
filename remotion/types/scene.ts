@@ -30,3 +30,40 @@ export type LegacyScene = {
   centerPropState?: CenterPropState;
   referenceMediaUrl?: string;
 };
+
+export type UniversalLeftAvatar = 'elder' | 'person' | 'fox' | 'robot' | 'none';
+export type UniversalLeftAction = 'idle' | 'working' | 'pointing' | 'sad';
+export type UniversalRightAvatar = 'neighbor' | 'person' | 'turtle' | 'boss' | 'none';
+export type UniversalRightAction = 'idle' | 'laughing' | 'cheering';
+export type UniversalCenterPropType =
+  | 'none'
+  | 'plant_stage_1'
+  | 'plant_stage_2'
+  | 'plant_stage_3'
+  | 'chart_up'
+  | 'trophy'
+  | 'custom_image';
+
+/** Kontrak cerita umum: tidak terikat pada cerita bambu/kucing. */
+export type UniversalScene = {
+  id: string;
+  durationInFrames: number;
+  narration: string;
+  badgeText?: string;
+  leftActor?: {
+    avatar: UniversalLeftAvatar;
+    action: UniversalLeftAction;
+    speech?: string;
+  };
+  rightActor?: {
+    avatar: UniversalRightAvatar;
+    action: UniversalRightAction;
+    speech?: string;
+  };
+  centerProp?: {
+    type: UniversalCenterPropType;
+    imageUrl?: string;
+    label?: string;
+  };
+  referenceMediaUrl?: string;
+};

@@ -2,7 +2,7 @@ import type {
   CenterPropState,
   LeftActorAction,
   RightActor,
-  SceneSpec,
+  UniversalScene,
 } from '../types/scene';
 import {VOICEOVER_TIMING} from './generated/timing';
 import {splitText, type VideoProps} from './props';
@@ -11,13 +11,17 @@ import {FPS} from './theme';
 export const SCENE_PADDING_FRAMES = 12;
 
 type BaseScene = {
+  id?: string;
   narration: string;
   durationInFrames: number;
   badgeText?: string;
-  leftActorAction?: LeftActorAction;
-  rightActor?: RightActor;
-  centerPropState?: CenterPropState;
+  leftActor?: UniversalScene['leftActor'];
+  rightActor?: UniversalScene['rightActor'];
+  centerProp?: UniversalScene['centerProp'];
   referenceMediaUrl?: string;
+  legacyLeftAction?: LeftActorAction;
+  legacyRightActor?: RightActor;
+  legacyCenterState?: CenterPropState;
 };
 
 function fromNaskah(props: VideoProps): BaseScene[] {
@@ -32,17 +36,39 @@ function fromNaskah(props: VideoProps): BaseScene[] {
       ? Math.max(1, total - used)
       : Math.max(1, Math.round((weights[i] / sum) * total));
     used += frames;
-    return {narration: text, durationInFrames: frames};
+    return {id: `scene-${i}`, narration: text, durationInFrames: frames};
   });
 }
 
-/** Scene lama {text,duration} tetap bisa diputar; frame adalah satu-satunya hasil akhir. */
-export function resolveScenes(props: VideoProps): SceneSpec[] {
+const centerFromState = (state?: CenterPropState): UniversalScene['centerProp'] => {
+  if (!state) return undefined;
+  if (state === 'full_tree' || state === 'deep_roots') return {type: 'plant_stage_3'};
+  if (state === 'root_sprout') return {type: 'plant_stage_2'};
+  return {type: 'plant_stage_1'};
+};
+
+const actionFromLegacy = (action?: LeftActorAction): UniversalScene['leftActor'] => {
+  if (!action) return undefined;
+  const mapped = action === 'watering' ? 'working' : action;
+  return {avatar: 'elder', action: mapped};
+};
+
+const rightFromLegacy = (actor?: RightActor): UniversalScene['rightActor'] =>
+  actor && (actor.visible || actor.calloutText)
+    ? {
+      avatar: 'neighbor',
+      action: actor.expression === 'laughing' ? 'laughing' : 'idle',
+      speech: actor.calloutText,
+    }
+    : undefined;
+
+/** Semua input (baru atau lama) menjadi UniversalScene[] yang frame-akurat. */
+export function resolveScenes(props: VideoProps): UniversalScene[] {
   const supplied: any[] = Array.isArray(props.scenes) ? (props.scenes as any[]) : [];
   let base: BaseScene[];
 
   if (supplied.length) {
-    base = supplied.map((s) => {
+    base = supplied.map((s, i) => {
       const narration = String(s?.narration ?? s?.text ?? '');
       let frames = Number(s?.durationInFrames);
       if (!Number.isFinite(frames) || frames <= 0) {
@@ -51,10 +77,23 @@ export function resolveScenes(props: VideoProps): SceneSpec[] {
           ? Math.round(seconds * FPS)
           : Math.round((props.duration / Math.max(1, supplied.length)) * FPS);
       }
-      return {...s, narration, durationInFrames: frames};
+      return {
+        id: s?.id ? String(s.id) : `scene-${i}`,
+        narration,
+        durationInFrames: frames,
+        badgeText: s?.badgeText,
+        leftActor: s?.leftActor,
+        rightActor: s?.rightActor,
+        centerProp: s?.centerProp,
+        referenceMediaUrl: s?.referenceMediaUrl,
+        legacyLeftAction: s?.leftActorAction,
+        legacyRightActor: s?.rightActorLegacy ?? s?.rightActor,
+        legacyCenterState: s?.centerPropState,
+      };
     });
   } else if (VOICEOVER_TIMING.length) {
-    base = VOICEOVER_TIMING.map((cue) => ({
+    base = VOICEOVER_TIMING.map((cue, i) => ({
+      id: `voice-${i}`,
       narration: cue.text,
       durationInFrames: Math.round(cue.duration * FPS) + SCENE_PADDING_FRAMES,
     }));
@@ -62,18 +101,19 @@ export function resolveScenes(props: VideoProps): SceneSpec[] {
     base = fromNaskah(props);
   }
 
-  return base.map((scene) => ({
+  return base.map((scene, i) => ({
+    id: scene.id || `scene-${i}`,
     durationInFrames: Math.max(1, Math.round(scene.durationInFrames)),
     narration: scene.narration,
     badgeText: scene.badgeText,
-    leftActorAction: (scene.leftActorAction ?? 'idle') as LeftActorAction,
-    rightActor: scene.rightActor,
-    centerPropState: (scene.centerPropState ?? 'seed_only') as CenterPropState,
+    leftActor: scene.leftActor ?? actionFromLegacy(scene.legacyLeftAction),
+    rightActor: scene.rightActor ?? rightFromLegacy(scene.legacyRightActor),
+    centerProp: scene.centerProp ?? centerFromState(scene.legacyCenterState),
     referenceMediaUrl: scene.referenceMediaUrl,
   }));
 }
 
-export function sceneStarts(scenes: SceneSpec[]): number[] {
+export function sceneStarts(scenes: UniversalScene[]): number[] {
   const starts: number[] = [];
   let cursor = 0;
   for (const scene of scenes) {

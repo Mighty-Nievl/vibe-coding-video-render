@@ -149,6 +149,7 @@ jobs:
             -H 'content-type: video/mp4' \
             -H 'x-upload-kind: video' \
             -H "x-file-id: $RUN_ID" \
+            -H "x-job-id: $RUN_ID" \
             -H 'x-file-name: storyboard.mp4' \
             -H "x-file-sha256: $SHA" \
             --data-binary @remotion/out/remotion-storyboard.mp4

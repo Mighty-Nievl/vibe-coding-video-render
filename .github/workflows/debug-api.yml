@@ -9,19 +9,21 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      DASH_KEY: ${{ secrets.DASH_KEY }}
+      BASE_URL: https://video-dashboard-8q3.pages.dev
     steps:
       - name: Health
-        run: |
-          curl -sS -i https://video-dashboard-8q3.pages.dev/api/health
+        run: curl -sS -i "$BASE_URL/api/health"
       - name: Jobs
-        run: |
-          curl -sS -H 'x-dashboard-key: vibe-2026' https://video-dashboard-8q3.pages.dev/api/jobs | head -c 300
+        run: curl -sS -H "x-dashboard-key: $DASH_KEY" "$BASE_URL/api/jobs" | head -c 300
       - name: Videos
-        run: |
-          curl -sS -H 'x-dashboard-key: vibe-2026' https://video-dashboard-8q3.pages.dev/api/videos
+        run: curl -sS -H "x-dashboard-key: $DASH_KEY" "$BASE_URL/api/videos"
       - name: Preview video
         run: |
+          KEY='videos/46131445279.mp4'
+          URL="${BASE_URL}/api/preview?key=$(python3 -c 'import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=""))' "$KEY")"
           curl -sS -o /dev/null -w 'full status=%{http_code} bytes=%{size_download}\n' \
-            "https://video-dashboard-8q3.pages.dev/api/preview?key=videos%2F46131445279.mp4&k=vibe-2026"
-          curl -sS -H 'Range: bytes=0-1023' -D - -o /dev/null -w 'range status=%{http_code} bytes=%{size_download}\n' \
-            "https://video-dashboard-8q3.pages.dev/api/preview?key=videos%2F46131445279.mp4&k=vibe-2026" | grep -i -E 'HTTP/|content-range|accept-ranges|range status'
+            -H "x-dashboard-key: $DASH_KEY" "$URL"
+          curl -sS -H "x-dashboard-key: $DASH_KEY" -H 'Range: bytes=0-1023' -D - -o /dev/null -w 'range status=%{http_code} bytes=%{size_download}\n' \
+            "$URL" | grep -i -E 'HTTP/|content-range|accept-ranges|range status'

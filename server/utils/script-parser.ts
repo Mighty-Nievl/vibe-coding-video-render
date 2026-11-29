@@ -131,8 +131,16 @@ function sanitize(raw: unknown, naskah: string, durationSec: number): UniversalS
   )
 
   return scenes.map((item: any, i: number) => {
+    // LLM sering mengarang URL; hanya terima key aset/video milik dashboard.
+    const mediaKey = (value: unknown) => {
+      const key = String(value || '')
+      return /^(assets|videos)\/[A-Za-z0-9._-]+$/.test(key) ? key : ''
+    }
+    const imageUrl = mediaKey(item?.centerProp?.imageUrl)
+    const referenceMediaUrl = mediaKey(item?.referenceMediaUrl)
     const centerRaw = item?.centerProp?.type
-    const centerType = centerRaw && CENTER_TYPES.includes(centerRaw) ? centerRaw : 'none'
+    const centerType = centerRaw && CENTER_TYPES.includes(centerRaw) && (centerRaw !== 'custom_image' || imageUrl)
+      ? centerRaw : 'none'
     const leftActionRaw = item?.leftActor?.action
     const rightActionRaw = item?.rightActor?.action
     const leftAction = leftActionRaw && LEFT_ACTIONS.includes(leftActionRaw) ? leftActionRaw : 'idle'
@@ -160,10 +168,10 @@ function sanitize(raw: unknown, naskah: string, durationSec: number): UniversalS
         : undefined,
       centerProp: {
         type: centerType as UniversalCenterPropType,
-        ...(item?.centerProp?.imageUrl ? {imageUrl: String(item.centerProp.imageUrl)} : {}),
-        ...(item?.centerProp?.label ? {label: String(item.centerProp.label)} : {}),
+        ...(imageUrl ? {imageUrl} : {}),
+        ...(item?.centerProp?.label ? {label: String(item.centerProp.label).slice(0, 60)} : {}),
       },
-      ...(item?.referenceMediaUrl ? {referenceMediaUrl: String(item.referenceMediaUrl)} : {}),
+      ...(referenceMediaUrl ? {referenceMediaUrl} : {}),
     }
   })
 }

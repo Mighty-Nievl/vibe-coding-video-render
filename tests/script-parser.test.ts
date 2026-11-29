@@ -24,6 +24,27 @@ describe('extractJsonObject', () => {
   })
 })
 
+describe('parseScriptToScenes LLM output', () => {
+  it('membuang URL aset hasil karangan LLM', async () => {
+    const content = JSON.stringify({scenes: [
+      {id: 'a', narration: 'Satu.', centerProp: {type: 'custom_image', imageUrl: 'https://example.com/a.png'}},
+      {id: 'b', narration: 'Dua.', centerProp: {type: 'trophy'}},
+      {id: 'c', narration: 'Tiga.', centerProp: {type: 'none'}, referenceMediaUrl: 'https://example.com/v.mp4'},
+    ]})
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({choices: [{message: {content}}]}),
+    }))
+    const scenes = await parseScriptToScenes('Satu. Dua. Tiga.', 'pastel-kids', 9, {
+      url: 'https://example.invalid/v1/chat/completions',
+    })
+    expect(scenes).toHaveLength(3)
+    expect(scenes[0]?.centerProp?.type).toBe('none')
+    expect(scenes[0]?.centerProp?.imageUrl).toBeUndefined()
+    expect(scenes[2]?.referenceMediaUrl).toBeUndefined()
+  })
+})
+
 describe('resolveLlmConfig', () => {
   it('membaca secret dari runtime env Cloudflare', () => {
     const config = resolveLlmConfig(undefined, {

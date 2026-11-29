@@ -121,19 +121,33 @@ def main() -> None:
         processed = []
         for i, (start, duration, text, _scene_id) in enumerate(timing):
             raw = tmp / f"raw{i}.mp3"
-            subprocess.run([
-                "python3", "-m", "edge_tts", "--voice", voice,
-                f"--rate={rate}", f"--pitch={pitch}",
-                "--text", text, "--write-media", str(raw),
-            ], check=True, capture_output=True)
-            raw_dur = float(json.loads(subprocess.check_output([
-                "ffprobe", "-v", "error", "-show_entries", "format=duration",
-                "-of", "json", str(raw),
-            ]))["format"]["duration"])
             fit = tmp / f"fit{i}.wav"
-            af = (f"atempo={max(0.5, min(2.0, duration / raw_dur)):.4f}"
-                  if raw_dur > duration else f"apad=whole_dur={duration}")
-            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-af", af, str(fit)], check=True)
+            try:
+                result = subprocess.run([
+                    "python3", "-m", "edge_tts", "--voice", voice,
+                    f"--rate={rate}", f"--pitch={pitch}",
+                    "--text", text, "--write-media", str(raw),
+                ], capture_output=True, text=True)
+                if result.returncode != 0:
+                    raise RuntimeError((result.stderr or "edge-tts gagal").strip()[-400:])
+                raw_dur = float(json.loads(subprocess.check_output([
+                    "ffprobe", "-v", "error", "-show_entries", "format=duration",
+                    "-of", "json", str(raw),
+                ]))["format"]["duration"])
+                af = (f"atempo={max(0.5, min(2.0, duration / raw_dur)):.4f}"
+                      if raw_dur > duration else f"apad=whole_dur={duration}")
+                subprocess.run(
+                    ["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-af", af, str(fit)],
+                    check=True,
+                )
+            except Exception as exc:
+                # Satu scene gagal tidak boleh menggagalkan seluruh render.
+                print(f"voiceover scene {i} gagal, pakai silence: {exc}")
+                subprocess.run([
+                    "ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                    "-i", "anullsrc=r=24000:cl=mono",
+                    "-t", str(max(0.1, duration)), "-c:a", "pcm_s16le", str(fit),
+                ], check=True)
             processed.append(fit)
 
         inputs = []

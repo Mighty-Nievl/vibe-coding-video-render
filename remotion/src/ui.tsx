@@ -1,5 +1,6 @@
 import React from 'react';
 import {interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {SUBTITLE_SAFE_Y, SUBTITLE_HEIGHT} from '../constants/layout';
 import {C, W} from './theme';
 
 /** Ubah offset frame yang ditulis pada 30 fps ke fps komposisi saat ini. */
@@ -182,6 +183,7 @@ export const Card: React.FC<{
       borderRadius: 28,
       boxShadow: p > 0.9 ? '0 0 40px ' + accent + '22' : 'none',
       padding: 34,
+      overflow: 'hidden',
       boxSizing: 'border-box',
     }}
   >
@@ -239,9 +241,9 @@ export const Caption: React.FC<{text: string; dur: number}> = ({
       style={{
         position: 'absolute',
         left: 0,
-        top: 1680,
+        top: SUBTITLE_SAFE_Y,
         width: W,
-        height: 205,
+        height: SUBTITLE_HEIGHT,
         background: 'rgba(10,23,19,.92)',
         borderTop: '2px solid ' + C.line,
         display: 'flex',

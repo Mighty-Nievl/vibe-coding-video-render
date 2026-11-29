@@ -1,4 +1,11 @@
-export type SceneViewProps = {title: string; text: string; duration: number; style: string}
+import type {SceneSpec} from '../types/scene';
+
+export type SceneViewProps = {
+  title: string;
+  text: string;
+  duration: number;
+  style: string;
+}
 
 export type SceneProp = {text: string; duration?: number}
 
@@ -10,7 +17,7 @@ export type VideoProps = {
   style: 'cinematic' | 'minimal' | 'tech' | 'story' | 'pixel'
   template: 'explainer' | 'showcase' | 'list' | 'custom' | 'cartoon'
   voice: 'id-ID' | 'en-US' | 'none'
-  scenes: SceneProp[]
+  scenes: SceneSpec[]
   assets: string[]
 }
 
@@ -51,7 +58,7 @@ const STYLE_FILTER: Record<VideoProps['style'], string> = {
 export const styleFilter = (style: VideoProps['style']) =>
   STYLE_FILTER[style] || 'none'
 
-function splitText(text: string, max: number): string[] {
+export function splitText(text: string, max: number): string[] {
   const clean = String(text || '').replace(/\s+/g, ' ').trim()
   if (!clean) return ['Isi naskah belum tersedia.']
   const sentences = clean
@@ -72,7 +79,7 @@ export type SceneTiming = {text: string; start: number; duration: number}
 /** Scene selalu totalnya sama dengan durasi video, berapa pun jumlah scene-nya. */
 export function buildScenes(props: VideoProps): SceneTiming[] {
   const total = clampDuration(props.duration)
-  const supplied = Array.isArray(props.scenes) ? props.scenes : []
+  const supplied: any[] = Array.isArray(props.scenes) ? (props.scenes as any[]) : []
   const count = props.template === 'showcase' ? 3 : props.template === 'custom' && supplied.length ? supplied.length : 5
   const texts = supplied.length
     ? supplied.map((s) => String(s.text || '').trim()).filter(Boolean).slice(0, count)

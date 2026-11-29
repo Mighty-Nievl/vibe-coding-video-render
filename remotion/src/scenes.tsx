@@ -55,6 +55,7 @@ export const Scene1Hook: React.FC<SceneViewProps> = ({title, text, duration, sty
           background: C.card,
           border: '3px solid ' + C.neon,
           borderRadius: 32,
+          overflow: 'hidden',
           boxSizing: 'border-box',
           padding: 36,
         }}
@@ -187,7 +188,10 @@ export const Scene2Concept: React.FC<SceneViewProps> = ({title, text, duration, 
         <div style={{...mono, fontSize: 22, color: C.neon, marginBottom: 14}}>
           INPUT · PROMPT BAHASA SEHARI-HARI
         </div>
-        <div style={{...sans, fontSize: 34, fontWeight: 800, color: C.ink, lineHeight: 1.25}}>
+        <div style={{
+          ...sans, fontSize: 32, fontWeight: 800, color: C.ink, lineHeight: 1.22,
+          display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+        }}>
           {String(text).slice(0, 96)}
         </div>
       </Card>

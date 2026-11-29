@@ -149,6 +149,18 @@ def main() -> None:
         ) + ";\n",
         encoding="utf-8",
     )
+    # Frame timing dipakai Remotion agar Series.Sequence mengikuti panjang audio TTS.
+    cues = [{"start": start, "duration": dur, "text": text} for start, dur, text in timing]
+    timing_ts = ROOT / "remotion" / "src" / "generated" / "timing.ts"
+    timing_ts.parent.mkdir(parents=True, exist_ok=True)
+    timing_ts.write_text(
+        "export type VoiceoverCue = {start: number; duration: number; text: string};\n\n"
+        "/** Di-generate oleh make_remotion_voice.py saat workflow render. */\n"
+        "export const VOICEOVER_TIMING: VoiceoverCue[] = "
+        + json.dumps(cues, ensure_ascii=False, indent=2)
+        + ";\n",
+        encoding="utf-8",
+    )
     print(f"voiceover ready: {total:.0f}s / {len(timing)} scenes / voice={props.get('voice', 'id-ID')}")
 
 

@@ -1,9 +1,10 @@
 import {Audio} from '@remotion/media';
 import React from 'react';
-import {Sequence, staticFile, useVideoConfig} from 'remotion';
+import {Series, staticFile, useVideoConfig} from 'remotion';
 import {CartoonStory} from './CartoonStory';
 import {Fonts} from './Fonts';
-import {buildScenes, styleFilter, VideoProps} from './props';
+import {styleFilter, VideoProps} from './props';
+import {resolveScenes} from './resolveScenes';
 import {
   Scene1Hook,
   Scene2Concept,
@@ -23,7 +24,7 @@ const COMPONENTS = [
 ];
 
 export const Storyboard: React.FC<VideoProps> = (props) => {
-  const scenes = buildScenes(props);
+  const scenes = resolveScenes(props);
   const filter = styleFilter(props.style);
   const {width, height} = useVideoConfig();
   const scale = Math.min(width / W, height / H);
@@ -48,21 +49,24 @@ export const Storyboard: React.FC<VideoProps> = (props) => {
         {props.template === 'cartoon' ? (
           <CartoonStory {...props} />
         ) : (
-          scenes.map((scene, i) => {
-          const Scene = COMPONENTS[i % COMPONENTS.length];
-          const from = Math.round(scene.start * FPS);
-          const to = Math.round((scene.start + scene.duration) * FPS);
-          return (
-            <Sequence key={i} from={from} durationInFrames={Math.max(1, to - from)}>
-              <Scene
-                title={props.title}
-                text={scene.text}
-                duration={scene.duration}
-                style={props.style}
-              />
-            </Sequence>
-          );
-          })
+          <Series>
+            {scenes.map((scene, i) => {
+              const Scene = COMPONENTS[i % COMPONENTS.length];
+              return (
+                <Series.Sequence
+                  key={`scene-${i}`}
+                  durationInFrames={Math.max(1, scene.durationInFrames)}
+                >
+                  <Scene
+                    title={props.title}
+                    text={scene.narration}
+                    duration={scene.durationInFrames / FPS}
+                    style={props.style}
+                  />
+                </Series.Sequence>
+              );
+            })}
+          </Series>
         )}
         {props.template !== 'cartoon' ? <Progress /> : null}
         {props.style === 'pixel' ? (

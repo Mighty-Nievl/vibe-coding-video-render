@@ -38,15 +38,22 @@ function wrap(text: string, max: number) {
   return lines.slice(0, 3);
 }
 
-const Seed: React.FC<{growth: number; mode: 'seed' | 'roots' | 'sprout'}> = ({growth, mode}) => (
+const Seed: React.FC<{growth: number; mode: 'seed' | 'roots1' | 'roots3' | 'sprout'}> = ({growth, mode}) => (
   <g transform={`translate(540 1400) scale(${0.5 + growth * 0.9})`}>
     <ellipse cx={0} cy={0} rx={26} ry={18} fill={YELLOW} stroke={INK} strokeWidth={5} />
-    {mode === 'roots' ? (
+    {mode === 'roots1' ? (
       <g stroke="#e8d9a8" strokeWidth={6} fill="none" strokeLinecap="round">
-        <path d="M0 12 Q-40 70 -110 120" />
-        <path d="M0 12 Q30 80 90 140" />
-        <path d="M0 12 Q-10 90 -30 170" />
-        <path d="M0 12 Q60 60 130 90" />
+        <path d="M0 12 Q14 46 26 78" />
+        <circle cx={26} cy={78} r={7} fill="#e8d9a8" stroke="none" />
+      </g>
+    ) : null}
+    {mode === 'roots3' ? (
+      <g stroke="#e8d9a8" strokeWidth={7} fill="none" strokeLinecap="round">
+        <path d="M0 12 Q-46 72 -116 122" />
+        <path d="M0 12 Q28 84 94 146" />
+        <path d="M0 12 Q-8 96 -26 176" />
+        <path d="M-58 82 Q-82 110 -96 140" strokeWidth={5} />
+        <path d="M46 104 Q72 132 92 158" strokeWidth={5} />
       </g>
     ) : null}
     {mode === 'sprout' ? (
@@ -89,15 +96,19 @@ const Grandpa: React.FC<{t: number; water: boolean}> = ({t, water}) => {
 };
 
 const Neighbor: React.FC<{t: number}> = ({t}) => (
-  <g transform={`translate(940 ${1010 + Math.sin(t * 2) * 3})`}>
+  <g transform={`translate(880 ${1010 + Math.sin(t * 2) * 3})`}>
     <path d="M-40 120 L-40 168 M40 120 L40 168" stroke={INK} strokeWidth={12} strokeLinecap="round" />
     <path d="M-60 -30 Q0 -62 60 -30 L52 120 Q0 136 -52 120 Z" fill="#d9d2c4" stroke={INK} strokeWidth={6} />
     <circle cx={0} cy={-108} r={58} fill="#e8b98c" stroke={INK} strokeWidth={6} />
     <path d="M-58 -122 Q0 -186 58 -122 Q30 -150 0 -146 Q-30 -150 -58 -122 Z" fill="#4a3527" stroke={INK} strokeWidth={6} />
     <path d="M-36 -108 Q-20 -122 -4 -108 M4 -108 Q20 -122 36 -108" stroke={INK} strokeWidth={6} fill="none" />
     <path d="M-30 -76 Q0 -44 30 -76 Q0 -54 -30 -76 Z" fill="#fff" stroke={INK} strokeWidth={5} />
-    <path d="M-70 -20 Q-100 -70 -80 -100" stroke="#e8b98c" strokeWidth={14} fill="none" strokeLinecap="round" />
-    <text x={-96} y={-132} fill={INK} fontSize={54} fontWeight={900} fontFamily="Inter">HAHA</text>
+    <g transform="rotate(25 -64 -20)">
+      <path d="M-64 -20 Q-90 -56 -80 -82" stroke={INK} strokeWidth={16} fill="none" strokeLinecap="round" />
+      <path d="M-64 -20 Q-90 -56 -80 -82" stroke="#e8b98c" strokeWidth={10} fill="none" strokeLinecap="round" />
+    </g>
+    <rect x={26} y={-214} width={124} height={56} rx={20} fill="#ffffff" stroke={INK} strokeWidth={4} />
+    <text x={40} y={-174} fill={INK} fontSize={42} fontWeight={900} fontFamily="Inter">HAHA</text>
   </g>
 );
 
@@ -154,13 +165,14 @@ export const CartoonStory: React.FC<VideoProps> = (props) => {
   const isLaughing = /tertawa|tetangga/.test(sceneText);
   const watering = hasWater && !isEmpty && !isUnderground && local < scene.duration * 0.72;
 
-  const captionP = smooth(local, 0.1, 0.5) * (1 - smooth(local, scene.duration - 0.7, scene.duration - 0.2));
+  // Subtitle dipotong langsung: tidak ada opacity silang antar scene.
+  const captionP = local >= 0.05 && local <= scene.duration - 0.05 ? 1 : 0;
   const badgeSpring = spring({frame: Math.round(local * fps), fps, config: {damping: 12}});
   const badgeScale = 0.55 + clamp(badgeSpring) * 0.45;
 
-  const seedMode: 'seed' | 'roots' | 'sprout' = isEmpty || isUnderground
-    ? (isUnderground ? 'roots' : 'seed')
-    : 'sprout';
+  // Tahap pertumbuhan mengikuti scene, bukan hanya kata kunci.
+  const seedMode: 'seed' | 'roots1' | 'roots3' | 'sprout' =
+    idx === 0 ? 'seed' : idx === 1 ? 'roots1' : 'roots3';
 
   return (
     <div style={{position: 'absolute', inset: 0, background: SKY}}>
@@ -229,7 +241,7 @@ export const CartoonStory: React.FC<VideoProps> = (props) => {
           </g>
         ) : null}
 
-        {mentionsYear && idx > 0 ? (
+        {mentionsYear ? (
           <g transform={`translate(470 180) scale(${badgeScale})`} opacity={clamp(badgeSpring * 1.6)}>
             <rect x={-230} y={-70} width={460} height={140} rx={32} fill={CREAM} stroke={INK} strokeWidth={10} />
             <text x={0} y={22} textAnchor="middle" fill={INK} fontSize={72} fontWeight={900} fontFamily="Inter">

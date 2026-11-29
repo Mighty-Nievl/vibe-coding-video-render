@@ -1,4 +1,5 @@
 name: Render Remotion storyboard (props dari dashboard)
+run-name: ${{ inputs.title || 'Render video' }}
 
 on:
   workflow_dispatch:
@@ -35,14 +36,15 @@ on:
         description: "JSON props lengkap (opsional, mengalahkan input di atas)"
         required: false
         default: ""
-      frames_run_id:
-        description: "Isi untuk encode ulang dari run lama"
-        required: false
-        default: ""
+
+concurrency:
+  group: render-${{ github.workflow }}-${{ inputs.title || github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   render:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     permissions:
       contents: read
     env:
@@ -65,32 +67,45 @@ jobs:
 
       - name: Install system dependencies
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
           python3 -m pip install --quiet edge-tts
 
       - name: Tulis props.json
         run: |
           python3 - <<'PY'
           import json, os
+          allowed = {
+              'aspect': ['16:9', '9:16', '1:1', '4:5'],
+              'style': ['cinematic', 'minimal', 'tech', 'story'],
+              'template': ['explainer', 'showcase', 'list', 'custom'],
+              'voice': ['id-ID', 'en-US', 'none'],
+          }
+          defaults = {'aspect': '9:16', 'duration': 55, 'style': 'cinematic',
+                      'template': 'explainer', 'voice': 'id-ID'}
           raw = os.environ.get('IN_PROPS', '').strip()
           if raw:
               props = json.loads(raw)
           else:
-              props = {
-                  'title': os.environ.get('IN_TITLE') or 'Vibe Coding Storyboard — Remotion',
-                  'naskah': os.environ.get('IN_NASKAH') or '',
-                  'aspect': os.environ.get('IN_ASPECT') or '9:16',
-                  'duration': int(float(os.environ.get('IN_DURATION') or 55)),
-                  'style': os.environ.get('IN_STYLE') or 'cinematic',
-                  'template': os.environ.get('IN_TEMPLATE') or 'explainer',
-                  'voice': os.environ.get('IN_VOICE') or 'id-ID',
-                  'scenes': [],
-                  'assets': [],
-              }
+              props = {}
+          props.setdefault('title', os.environ.get('IN_TITLE') or 'Vibe Coding Storyboard — Remotion')
+          props.setdefault('naskah', os.environ.get('IN_NASKAH') or '')
+          props.setdefault('scenes', [])
+          props.setdefault('assets', [])
+          for key, default in defaults.items():
+              if key == 'duration':
+                  try:
+                      props[key] = max(5, min(300, int(float(props.get(key, default)))))
+                  except (TypeError, ValueError):
+                      props[key] = default
+              else:
+                  value = props.get(key, default)
+                  props[key] = value if value in allowed[key] else default
           with open('props.json', 'w', encoding='utf-8') as f:
               json.dump(props, f, ensure_ascii=False)
-          print('props:', props.get('aspect'), props.get('duration'), props.get('style'), props.get('voice'))
+          print('props:', props['aspect'], props['duration'], props['style'], props['voice'])
           PY
 
       - name: Generate voiceover sesuai props
@@ -112,32 +127,36 @@ jobs:
         working-directory: remotion
         run: |
           DUR=$(python3 -c "import json;print(json.load(open('../props.json')).get('duration',55))")
-          ffmpeg -y -i out/render.mp4 -c:v copy -c:a aac -b:a 160k \
-            -af atrim=end=$DUR -t $DUR -movflags +faststart \
-            out/remotion-storyboard.mp4
+          HAS_AUDIO=$(ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 out/render.mp4 | head -n 1)
+          if [ -n "$HAS_AUDIO" ]; then
+            ffmpeg -y -i out/render.mp4 -c:v copy -c:a aac -b:a 160k \
+              -af atrim=end=$DUR -t $DUR -movflags +faststart out/remotion-storyboard.mp4
+          else
+            ffmpeg -y -i out/render.mp4 -c:v copy -an -t $DUR -movflags +faststart out/remotion-storyboard.mp4
+          fi
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate \
             -of default=nw=1 out/remotion-storyboard.mp4
 
-      # KV harian bisa habis; saat itu video tetap tersedia lewat artifact "video".
       - name: Upload to dashboard
-        continue-on-error: true
         env:
           TOKEN: ${{ secrets.CF_UPLOAD_TOKEN }}
           RUN_ID: ${{ github.run_id }}
+          URL: ${{ vars.DASHBOARD_URL || 'https://video-dashboard-8q3.pages.dev' }}
         run: |
-          python3 - <<'PY'
-          import base64, json, os
-          with open('remotion/out/remotion-storyboard.mp4', 'rb') as f:
-              data = base64.b64encode(f.read()).decode()
-          with open('/tmp/upload.json', 'w') as f:
-              json.dump({'id': os.environ['RUN_ID'], 'data': data}, f)
-          PY
-          curl -fsS -X POST "https://video-dashboard-8q3.pages.dev/api/upload" \
-            -H "x-upload-token: $TOKEN" -H 'content-type: application/json' \
-            --data-binary @/tmp/upload.json
+          SHA=$(sha256sum remotion/out/remotion-storyboard.mp4 | cut -d' ' -f1)
+          curl -fsS --retry 3 --retry-delay 2 -X POST "$URL/api/upload" \
+            -H "x-upload-token: $TOKEN" \
+            -H 'content-type: video/mp4' \
+            -H 'x-upload-kind: video' \
+            -H "x-file-id: $RUN_ID" \
+            -H 'x-file-name: storyboard.mp4' \
+            -H "x-file-sha256: $SHA" \
+            --data-binary @remotion/out/remotion-storyboard.mp4
 
       - uses: actions/upload-artifact@v4
         with:
           name: video
-          path: remotion/out/remotion-storyboard.mp4
+          path: |
+            remotion/out/remotion-storyboard.mp4
+            props.json
           retention-days: 7

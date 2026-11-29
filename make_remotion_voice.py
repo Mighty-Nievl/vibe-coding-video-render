@@ -24,9 +24,9 @@ VOICES = {
     "id-ID": ("id-ID-ArdiNeural", "+3%", "+2Hz"),
     "pria_1": ("id-ID-ArdiNeural", "-5%", "-6Hz"),
     "pria_2": ("id-ID-ArdiNeural", "-12%", "-12Hz"),
-    "wanita_1": ("id-ID-ArdiNeural", "+3%", "+10Hz"),
-    "wanita_2": ("id-ID-ArdiNeural", "-2%", "+5Hz"),
-    "wanita_3": ("id-ID-ArdiNeural", "+8%", "+14Hz"),
+    "wanita_1": ("id-ID-GadisNeural", "+3%", "+2Hz"),
+    "wanita_2": ("id-ID-GadisNeural", "-2%", "-5Hz"),
+    "wanita_3": ("id-ID-GadisNeural", "+8%", "+8Hz"),
     "en-US": ("en-US-AriaNeural", "+3%", "+2Hz"),
 }
 

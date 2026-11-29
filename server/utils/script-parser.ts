@@ -207,9 +207,12 @@ export function resolveLlmConfig(override?: LlmConfig) {
   const model = String(override?.model || env.CUSTOM_LLM_MODEL || env.HF_MODEL
     || env.OPENROUTER_MODEL
     || (legacyOpenRouter ? 'google/gemini-2.0-flash-exp:free' : 'default'))
-  const timeout = Math.min(120_000, Math.max(1_000,
+  const timeout = Math.min(300_000, Math.max(1_000,
     Number(env.CUSTOM_LLM_TIMEOUT_MS) || 15_000))
-  return {url, key, model, timeout}
+  // Model reasoning (mis. Qwen3) butuh ruang sebelum JSON akhir; default 1024 cukup untuk 6 scene.
+  const maxTokens = Math.min(4096, Math.max(128,
+    Number(env.CUSTOM_LLM_MAX_TOKENS) || 1024))
+  return {url, key, model, timeout, maxTokens}
 }
 
 async function callCustomProvider(
@@ -237,6 +240,7 @@ async function callCustomProvider(
       model: config.model,
       messages: messagesFor(style, durationSec, naskah),
       temperature: 0.3,
+      max_tokens: config.maxTokens,
     }),
     signal: AbortSignal.timeout(config.timeout),
   })

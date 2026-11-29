@@ -28,8 +28,14 @@ for v in TIGRIS_ACCESS_KEY_ID TIGRIS_SECRET_ACCESS_KEY TIGRIS_BUCKET TIGRIS_ENDP
   read -s -p "$v: " secret && printf '%s' "$secret" | ./node_modules/.bin/wrangler pages secret put "$v" && echo
 done
 # Pemecah naskah LLM (opsional, tanpa ini pakai heuristic lokal):
-# CUSTOM_LLM_URL, CUSTOM_LLM_KEY, CUSTOM_LLM_MODEL, CUSTOM_LLM_TIMEOUT_MS
-# Kompatibilitas lama: OPENROUTER_API_KEY / OPENROUTER_MODEL ( dipakai bila CUSTOM_LLM_URL kosong)
+# CUSTOM_LLM_URL, CUSTOM_LLM_KEY, CUSTOM_LLM_MODEL, CUSTOM_LLM_TIMEOUT_MS, CUSTOM_LLM_MAX_TOKENS
+# Contoh gratis tanpa token (anonim, kuota 1 request/45 detik per IP):
+#   CUSTOM_LLM_URL=https://text.pollinations.ai/v1
+#   CUSTOM_LLM_MODEL=openai-fast
+#   CUSTOM_LLM_TIMEOUT_MS=30000 CUSTOM_LLM_MAX_TOKENS=1024
+# Kompatibilitas lama: OPENROUTER_API_KEY / OPENROUTER_MODEL (dipakai bila CUSTOM_LLM_URL kosong)
+# DeepSeek V4.1 Flash: HF deepseek-ai/DeepSeek-V4.1-Flash, OpenRouter deepseek/deepseek-v4.1-flash
+# (butuh key; tidak tersedia di HF Space gratis karena model ~763B)
 bun run deploy
 ```
 

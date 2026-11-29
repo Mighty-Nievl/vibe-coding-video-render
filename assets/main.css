@@ -340,7 +340,8 @@ dialog#preview-dialog::backdrop { background: var(--modal-backdrop); backdrop-fi
   .grid[data-tab='generate'] > .card[data-tab='generate'],
   .grid[data-tab='status'] > .card[data-tab='status'],
   .grid[data-tab='jobs'] > .card[data-tab='jobs'],
-  .grid[data-tab='videos'] > .card[data-tab='videos'] { display: block; }
+  .grid[data-tab='videos'] > .card[data-tab='videos'],
+  .grid[data-tab='settings'] > .card[data-tab='settings'] { display: block; }
   h2 { font-size: 16px; }
   textarea { min-height: 130px; }
   .form-row { grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -352,7 +353,7 @@ dialog#preview-dialog::backdrop { background: var(--modal-backdrop); backdrop-fi
   .acc-actions { margin-left: auto; }
   .acc-step-row { grid-template-columns: 16px 1fr auto; }
   .step-state { display: none; }
-  .mobile-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex: 0 0 auto; padding: 8px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+  .mobile-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; flex: 0 0 auto; padding: 8px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); }
   .mobile-tabs button { margin: 0; padding: 8px 2px; background: transparent; color: var(--muted); border: 0; border-radius: var(--radius-md); font-size: var(--font-xs); font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; }
   .mobile-tabs button span { font-size: 16px; line-height: 1; }
   .mobile-tabs button.active { background: var(--status-muted-bg); color: var(--ink); }

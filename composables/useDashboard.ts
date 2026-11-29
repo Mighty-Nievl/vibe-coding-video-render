@@ -9,7 +9,7 @@ import { loadAssets, useAssets } from './useAssets'
 import { installAuthGuard, useAuth } from './useAuth'
 import { cleanupStream, connectStream, useStream } from './useStream'
 
-const TAB_IDS = ['generate', 'status', 'jobs', 'videos'] as const
+const TAB_IDS = ['generate', 'status', 'jobs', 'videos', 'settings'] as const
 let tabSyncInstalled = false
 let suppressTabPush = false
 let tabStop: WatchStopHandle | null = null

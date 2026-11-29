@@ -35,6 +35,7 @@ onUnmounted(cleanup)
         <StatusPanel />
         <JobList />
         <VideoList />
+        <SettingsPanel />
       </div>
 
       <nav class="mobile-tabs" aria-label="Navigasi dashboard">

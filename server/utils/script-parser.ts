@@ -204,23 +204,45 @@ function contentOf(data: any): string {
 }
 
 /** CF_* di dashboard: CUSTOM_LLM_URL / KEY / MODEL, dengan kompatibilitas lama. */
-export function resolveLlmConfig(override?: LlmConfig, runtimeEnv?: Record<string, any>) {
-  // Di Cloudflare Pages secret ada di event.context.cloudflare.env, bukan process.env.
+export type StoredLlmConfig = {
+  enabled?: boolean
+  url?: string
+  model?: string
+  key?: string
+  timeoutMs?: number
+  maxTokens?: number
+}
+
+export function resolveLlmConfig(
+  override?: LlmConfig,
+  runtimeEnv?: Record<string, any>,
+  stored?: StoredLlmConfig | null,
+) {
+  // Prioritas: form override > pengaturan tersimpan > secret Pages > heuristic.
   const env = {...process.env, ...(runtimeEnv || {})} as Record<string, any>
-  const url = String(override?.url || env.CUSTOM_LLM_URL || env.HF_SPACE_URL
+  const clampTimeout = (value: unknown, fallback: number) =>
+    Math.min(300_000, Math.max(1_000, Number(value) || fallback))
+  const clampTokens = (value: unknown, fallback: number) =>
+    Math.min(4096, Math.max(128, Number(value) || fallback))
+  if (stored && stored.enabled === false) {
+    return {
+      url: '', key: '', model: '',
+      timeout: clampTimeout(stored.timeoutMs, 15_000),
+      maxTokens: clampTokens(stored.maxTokens, 1024),
+    }
+  }
+  const url = String(override?.url || stored?.url || env.CUSTOM_LLM_URL || env.HF_SPACE_URL
     || (env.OPENROUTER_API_KEY ? OPENROUTER_URL : '') || '')
-  const key = String(override?.key ?? env.CUSTOM_LLM_KEY ?? env.HF_TOKEN
-    ?? env.OPENROUTER_API_KEY ?? '')
-  const legacyOpenRouter = !override?.url && !env.CUSTOM_LLM_URL && !env.HF_SPACE_URL
-    && Boolean(env.OPENROUTER_API_KEY)
-  const model = String(override?.model || env.CUSTOM_LLM_MODEL || env.HF_MODEL
+  const envKey = env.CUSTOM_LLM_KEY ?? env.HF_TOKEN ?? env.OPENROUTER_API_KEY ?? ''
+  const key = String(override?.key ?? (stored?.key || envKey))
+  const legacyOpenRouter = !override?.url && !stored?.url && !env.CUSTOM_LLM_URL
+    && !env.HF_SPACE_URL && Boolean(env.OPENROUTER_API_KEY)
+  const model = String(override?.model || stored?.model || env.CUSTOM_LLM_MODEL || env.HF_MODEL
     || env.OPENROUTER_MODEL
     || (legacyOpenRouter ? 'google/gemini-2.0-flash-exp:free' : 'default'))
-  const timeout = Math.min(300_000, Math.max(1_000,
-    Number(env.CUSTOM_LLM_TIMEOUT_MS) || 15_000))
   // Model reasoning (mis. Qwen3) butuh ruang sebelum JSON akhir; default 1024 cukup untuk 6 scene.
-  const maxTokens = Math.min(4096, Math.max(128,
-    Number(env.CUSTOM_LLM_MAX_TOKENS) || 1024))
+  const timeout = clampTimeout(stored?.timeoutMs || env.CUSTOM_LLM_TIMEOUT_MS, 15_000)
+  const maxTokens = clampTokens(stored?.maxTokens || env.CUSTOM_LLM_MAX_TOKENS, 1024)
   return {url, key, model, timeout, maxTokens}
 }
 
@@ -265,8 +287,9 @@ export async function parseScriptToScenes(
   durationSec: number,
   override?: LlmConfig,
   runtimeEnv?: Record<string, any>,
+  stored?: StoredLlmConfig | null,
 ): Promise<UniversalScene[]> {
-  const config = resolveLlmConfig(override, runtimeEnv)
+  const config = resolveLlmConfig(override, runtimeEnv, stored)
   if (!config.url) return heuristicScenes(naskah, durationSec)
   try { return await callCustomProvider(naskah, style, durationSec, config) }
   catch (e: any) {

@@ -39,7 +39,7 @@ export const openJob = ref<string | null>(null)
 export const search = ref('')
 export const previewVideo = ref<{ key: string; id: string; url?: string } | null>(null)
 export const dialogEl = ref<HTMLDialogElement | null>(null)
-export const activeTab = ref<'generate' | 'status' | 'jobs' | 'videos'>('generate')
+export const activeTab = ref<'generate' | 'status' | 'jobs' | 'videos' | 'settings'>('generate')
 
 export const options = reactive({
   aspect: '16:9',
@@ -54,6 +54,7 @@ export const tabs = [
   { id: 'status', label: 'Status', icon: '◌' },
   { id: 'jobs', label: 'Job', icon: '≡' },
   { id: 'videos', label: 'Video', icon: '▷' },
+  { id: 'settings', label: 'Setelan', icon: '⚙' },
 ] as const
 
 /** Dipanggil oleh lapisan API saat server menolak sesi. */

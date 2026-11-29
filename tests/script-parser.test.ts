@@ -56,6 +56,23 @@ describe('resolveLlmConfig', () => {
     expect(config.model).toBe('fast-model')
     expect(config.maxTokens).toBe(512)
   })
+
+  it('setelan tersimpan mengalahkan env dan bisa mematikan LLM', () => {
+    const saved = resolveLlmConfig(
+      undefined,
+      {CUSTOM_LLM_URL: 'https://env.invalid/v1'},
+      {url: 'https://saved.invalid/v1', model: 'saved-model'},
+    )
+    expect(saved.url).toBe('https://saved.invalid/v1')
+    expect(saved.model).toBe('saved-model')
+
+    const off = resolveLlmConfig(
+      undefined,
+      {CUSTOM_LLM_URL: 'https://env.invalid/v1'},
+      {enabled: false},
+    )
+    expect(off.url).toBe('')
+  })
 })
 
 describe('parseScriptToScenes fallback', () => {

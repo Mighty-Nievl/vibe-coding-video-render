@@ -21,9 +21,16 @@ DEFAULT_SCENES = [
 ]
 
 VOICES = {
-    "id-ID": "id-ID-ArdiNeural",
-    "en-US": "en-US-AriaNeural",
+    "id-ID": ("id-ID-ArdiNeural", "+3%", "+2Hz"),
+    "pria_1": ("id-ID-ArdiNeural", "-5%", "-6Hz"),
+    "pria_2": ("id-ID-ArdiNeural", "-12%", "-12Hz"),
+    "wanita_1": ("id-ID-ArdiNeural", "+3%", "+10Hz"),
+    "wanita_2": ("id-ID-ArdiNeural", "-2%", "+5Hz"),
+    "wanita_3": ("id-ID-ArdiNeural", "+8%", "+14Hz"),
+    "en-US": ("en-US-AriaNeural", "+3%", "+2Hz"),
 }
+
+DEFAULT_VOICE = "id-ID"
 
 
 def split_text(text: str, count: int) -> list[str]:
@@ -90,21 +97,22 @@ def main() -> None:
         for text, duration in zip(DEFAULT_SCENES, [5, 13, 15, 15, 7]):
             timing.append((start, float(duration), text))
             start += duration
-    voice = VOICES.get(str(props.get("voice") or "id-ID"), VOICES["id-ID"])
+    voice_key = str(props.get("voice") or DEFAULT_VOICE)
+    if voice_key not in VOICES:
+        voice_key = DEFAULT_VOICE
+    voice, rate, pitch = VOICES[voice_key] if voice_key in VOICES else VOICES[DEFAULT_VOICE]
 
     assets = ROOT / "assets"
     assets.mkdir(exist_ok=True)
     output = assets / "voiceover.mp3"
 
-    if props.get("voice") == "none":
+    if voice_key == "none":
         make_silence(total, output)
     else:
         tmp = Path(tempfile.mkdtemp(prefix="remotion-voice-"))
         processed = []
         for i, (start, duration, text) in enumerate(timing):
             raw = tmp / f"raw{i}.mp3"
-            rate = "+3%" if i % 2 == 0 else "-2%"
-            pitch = "+2Hz" if i % 2 == 0 else "+4Hz"
             subprocess.run([
                 "python3", "-m", "edge_tts", "--voice", voice,
                 f"--rate={rate}", f"--pitch={pitch}",

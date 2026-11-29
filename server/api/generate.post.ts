@@ -1,6 +1,6 @@
 import { rateLimit, upsertJobIndex, write } from '../utils/store'
 import { triggerRender } from '../utils/renderer'
-import { parseScriptToScenes } from '../utils/script-parser'
+import { parseScriptToScenes, type LlmConfig } from '../utils/script-parser'
 
 const ASPECTS = ['16:9', '9:16', '1:1', '4:5']
 const STYLES = ['cinematic', 'minimal', 'tech', 'story', 'pixel', 'pastel-kids', 'dark-cyber', 'minimal-clean']
@@ -36,7 +36,15 @@ export default defineEventHandler(async (event) => {
   const manualScenes = Array.isArray(body?.props?.scenes) && body.props.scenes.length
     ? body.props.scenes
     : null
-  const scenes = manualScenes || await parseScriptToScenes(naskah, options.style, options.duration)
+  const llmConfig: LlmConfig | undefined = body?.llmConfig && typeof body.llmConfig === 'object'
+    ? {
+      ...(body.llmConfig.url ? {url: String(body.llmConfig.url).slice(0, 500)} : {}),
+      ...(body.llmConfig.key ? {key: String(body.llmConfig.key).slice(0, 500)} : {}),
+      ...(body.llmConfig.model ? {model: String(body.llmConfig.model).slice(0, 200)} : {}),
+    }
+    : undefined
+  const scenes = manualScenes
+    || await parseScriptToScenes(naskah, options.style, options.duration, llmConfig)
 
   const requestId = `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   const dispatchedAt = new Date()

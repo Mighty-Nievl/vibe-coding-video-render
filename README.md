@@ -27,6 +27,9 @@ gh auth token | ./node_modules/.bin/wrangler pages secret put GITHUB_TOKEN
 for v in TIGRIS_ACCESS_KEY_ID TIGRIS_SECRET_ACCESS_KEY TIGRIS_BUCKET TIGRIS_ENDPOINT; do
   read -s -p "$v: " secret && printf '%s' "$secret" | ./node_modules/.bin/wrangler pages secret put "$v" && echo
 done
+# Pemecah naskah LLM (opsional, tanpa ini pakai heuristic lokal):
+# CUSTOM_LLM_URL, CUSTOM_LLM_KEY, CUSTOM_LLM_MODEL, CUSTOM_LLM_TIMEOUT_MS
+# Kompatibilitas lama: OPENROUTER_API_KEY / OPENROUTER_MODEL ( dipakai bila CUSTOM_LLM_URL kosong)
 bun run deploy
 ```
 

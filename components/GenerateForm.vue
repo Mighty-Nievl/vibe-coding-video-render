@@ -18,6 +18,17 @@ const voices = [
   { value: 'none', label: 'Tanpa suara' },
 ]
 const templates = ['explainer', 'showcase', 'list', 'custom', 'cartoon']
+const llmUrl = ref('')
+const llmKey = ref('')
+const llmModel = ref('')
+
+function onSubmit() {
+  submit({
+    url: llmUrl.value.trim(),
+    key: llmKey.value.trim(),
+    model: llmModel.value.trim(),
+  })
+}
 
 function onFiles(event: Event) {
   const input = event.target as HTMLInputElement
@@ -33,7 +44,7 @@ function onFiles(event: Event) {
       <span class="badge">props aktif</span>
       Aspect, durasi, gaya, template, voiceover, dan naskah diteruskan ke Remotion sebagai input props.
     </p>
-    <form @submit.prevent="submit()">
+    <form @submit.prevent="onSubmit">
       <label for="title">Judul</label>
       <input id="title" v-model="title" maxlength="120" placeholder="Judul video" />
 
@@ -102,6 +113,17 @@ function onFiles(event: Event) {
         </div>
         <p v-if="selectedAssets.length" class="status">{{ selectedAssets.length }} aset dipakai.</p>
       </div>
+
+      <details class="llm-config">
+        <summary>Pemecah naskah (opsional)</summary>
+        <label for="llm-url">Endpoint chat/completions</label>
+        <input id="llm-url" v-model="llmUrl" placeholder="https://.../v1/chat/completions" />
+        <label for="llm-model">Model</label>
+        <input id="llm-model" v-model="llmModel" placeholder="default" />
+        <label for="llm-key">API key (opsional)</label>
+        <input id="llm-key" v-model="llmKey" type="password" autocomplete="off" />
+        <p class="hint">Kosongkan untuk memakai `CUSTOM_LLM_*` di server, lalu fallback heuristic.</p>
+      </details>
 
       <p v-if="formError" class="status err-text">{{ formError }}</p>
       <button type="submit" class="btn" :disabled="busy || uploading">

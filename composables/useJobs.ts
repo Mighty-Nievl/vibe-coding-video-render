@@ -114,7 +114,7 @@ export async function refreshCurrent() {
   }
 }
 
-export async function submit() {
+export async function submit(llmConfig?: {url?: string; key?: string; model?: string}) {
   formError.value = ''
   if (!naskah.value.trim()) {
     formError.value = 'Naskah wajib diisi.'
@@ -132,6 +132,7 @@ export async function submit() {
         naskah: naskah.value,
         ...options,
         assets: selectedAssets.value,
+        ...(llmConfig ? {llmConfig} : {}),
       }),
     })
     status.value = `Job dibuat: ${job.id}`

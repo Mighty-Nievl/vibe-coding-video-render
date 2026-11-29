@@ -161,6 +161,8 @@ input[type='number'] { max-width: 120px; }
 .asset-item { display: inline-flex; align-items: stretch; gap: 3px; }
 .option-note { font-size: var(--font-xs); line-height: 1.6; color: var(--muted); margin: -6px 0 14px; display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .hint { font-size: var(--font-xs); line-height: 1.6; color: var(--fainter); margin: var(--space-2) 0 0; }
+.llm-config { margin-top: var(--space-3); }
+.llm-config summary { font-size: var(--font-xs); color: var(--muted); cursor: pointer; }
 .hint code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .asset-chip {
   margin: 0; padding: 6px 9px; font-size: var(--font-xs); font-weight: 500;

@@ -168,41 +168,94 @@ function sanitize(raw: unknown, naskah: string, durationSec: number): UniversalS
   })
 }
 
-/** Naskah bebas -> UniversalScene[]. Fallback heuristic bila API key tidak ada / gagal. */
+/** Bersihkan markdown fence / teks pengantar sebelum JSON.parse. */
+export function extractJsonObject(rawText: string): string {
+  const text = String(rawText || '')
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text)
+  const source = fenced?.[1] ?? text
+  const start = source.indexOf('{')
+  const end = source.lastIndexOf('}')
+  if (start === -1 || end === -1 || end <= start) return '{}'
+  return source.slice(start, end + 1)
+}
+
+export type LlmConfig = {url?: string; key?: string; model?: string}
+
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
+
+function messagesFor(style: string, durationSec: number, naskah: string) {
+  return [
+    {role: 'system', content: SYSTEM},
+    {role: 'user', content: `Gaya: ${style}. Durasi: ${durationSec} detik.\nNaskah:\n${naskah}`},
+  ]
+}
+
+function contentOf(data: any): string {
+  const content = data?.choices?.[0]?.message?.content
+  return typeof content === 'string' ? content : ''
+}
+
+/** CF_* di dashboard: CUSTOM_LLM_URL / KEY / MODEL, dengan kompatibilitas lama. */
+export function resolveLlmConfig(override?: LlmConfig) {
+  const env = process.env
+  const url = String(override?.url || env.CUSTOM_LLM_URL || env.HF_SPACE_URL
+    || (env.OPENROUTER_API_KEY ? OPENROUTER_URL : '') || '')
+  const key = String(override?.key ?? env.CUSTOM_LLM_KEY ?? env.HF_TOKEN
+    ?? env.OPENROUTER_API_KEY ?? '')
+  const legacyOpenRouter = !override?.url && !env.CUSTOM_LLM_URL && !env.HF_SPACE_URL
+    && Boolean(env.OPENROUTER_API_KEY)
+  const model = String(override?.model || env.CUSTOM_LLM_MODEL || env.HF_MODEL
+    || env.OPENROUTER_MODEL
+    || (legacyOpenRouter ? 'google/gemini-2.0-flash-exp:free' : 'default'))
+  const timeout = Math.min(120_000, Math.max(1_000,
+    Number(env.CUSTOM_LLM_TIMEOUT_MS) || 15_000))
+  return {url, key, model, timeout}
+}
+
+async function callCustomProvider(
+  naskah: string,
+  style: string,
+  durationSec: number,
+  config: ReturnType<typeof resolveLlmConfig>,
+): Promise<UniversalScene[]> {
+  let url = config.url.replace(/\/$/, '')
+  if (url.endsWith('/v1')) url += '/chat/completions'
+  else if (!url.endsWith('/chat/completions')) url += '/v1/chat/completions'
+
+  const isOpenRouter = url.startsWith(OPENROUTER_URL)
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      ...(config.key ? {authorization: `Bearer ${config.key}`} : {}),
+      ...(isOpenRouter
+        ? {'HTTP-Referer': 'https://video-dashboard-8q3.pages.dev', 'X-Title': 'Video Generator'}
+        : {}),
+    },
+    // Payload standar: tanpa response_format agar open-weight/custom server tidak menolak.
+    body: JSON.stringify({
+      model: config.model,
+      messages: messagesFor(style, durationSec, naskah),
+      temperature: 0.3,
+    }),
+    signal: AbortSignal.timeout(config.timeout),
+  })
+  if (!res.ok) throw new Error(`LLM ${res.status}`)
+  const parsed = JSON.parse(extractJsonObject(contentOf(await res.json())))
+  return sanitize(parsed?.scenes, naskah, durationSec)
+}
+
+/** Custom provider -> heuristic. Generate tidak pernah gagal karena LLM. */
 export async function parseScriptToScenes(
   naskah: string,
   style: string,
   durationSec: number,
+  override?: LlmConfig,
 ): Promise<UniversalScene[]> {
-  const key = process.env.OPENROUTER_API_KEY
-  if (!key) return heuristicScenes(naskah, durationSec)
-
-  const model = process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini'
-  try {
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${key}`,
-        'content-type': 'application/json',
-        'HTTP-Referer': 'https://video-dashboard-8q3.pages.dev',
-        'X-Title': 'Video Generator',
-      },
-      body: JSON.stringify({
-        model,
-        response_format: {type: 'json_object'},
-        messages: [
-          {role: 'system', content: SYSTEM},
-          {role: 'user', content: `Gaya: ${style}. Durasi: ${durationSec} detik.\nNaskah:\n${naskah}`},
-        ],
-      }),
-      signal: AbortSignal.timeout(30_000),
-    })
-    if (!res.ok) throw new Error(`OpenRouter ${res.status}`)
-    const data: any = await res.json()
-    const content = data?.choices?.[0]?.message?.content
-    const parsed = JSON.parse(typeof content === 'string' ? content : '{}')
-    return sanitize(parsed?.scenes, naskah, durationSec)
-  } catch (e: any) {
+  const config = resolveLlmConfig(override)
+  if (!config.url) return heuristicScenes(naskah, durationSec)
+  try { return await callCustomProvider(naskah, style, durationSec, config) }
+  catch (e: any) {
     console.warn('[script-parser] LLM gagal, pakai heuristic:', e.message)
     return heuristicScenes(naskah, durationSec)
   }

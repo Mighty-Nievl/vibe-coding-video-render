@@ -1,4 +1,4 @@
-import { remoteMeta, signedMediaUrl } from '../utils/store'
+import { signedMediaUrl } from '../utils/store'
 
 export default defineEventHandler(async (event) => {
   const key = String(getQuery(event).key || '')
@@ -6,10 +6,11 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'key tidak valid' })
   }
 
-  // Gangguan sesekali saat HEAD/presign Tigris tidak boleh menggagalkan preview.
+  // Presign murni lokal: tidak perlu HEAD Tigris yang bisa gagal sesekali.
+  // Bila Tigris terset, selalu sajikan objek lewat URL bertanda tangan.
   let url: string | null = null
   try {
-    if (await remoteMeta(event, key)) url = await signedMediaUrl(event, key)
+    url = await signedMediaUrl(event, key)
   } catch (e: any) {
     console.warn(`[preview] gagal menandatangani ${key}:`, e.message)
   }

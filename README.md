@@ -29,13 +29,15 @@ for v in TIGRIS_ACCESS_KEY_ID TIGRIS_SECRET_ACCESS_KEY TIGRIS_BUCKET TIGRIS_ENDP
 done
 # Pemecah naskah LLM (opsional, tanpa ini pakai heuristic lokal):
 # CUSTOM_LLM_URL, CUSTOM_LLM_KEY, CUSTOM_LLM_MODEL, CUSTOM_LLM_TIMEOUT_MS, CUSTOM_LLM_MAX_TOKENS
-# Contoh gratis tanpa token (anonim, kuota 1 request/45 detik per IP):
-#   CUSTOM_LLM_URL=https://text.pollinations.ai/v1
-#   CUSTOM_LLM_MODEL=openai-fast
+# Contoh aktif: proxy Workers AI (gratis) di llm-proxy/, model ringan & cepat:
+#   CUSTOM_LLM_URL=https://vd-llm-proxy.rezalh.workers.dev/v1
+#   CUSTOM_LLM_KEY=<PROXY_KEY Worker>
+#   CUSTOM_LLM_MODEL=@cf/meta/llama-3.1-8b-instruct-fast
 #   CUSTOM_LLM_TIMEOUT_MS=30000 CUSTOM_LLM_MAX_TOKENS=1024
 # Kompatibilitas lama: OPENROUTER_API_KEY / OPENROUTER_MODEL (dipakai bila CUSTOM_LLM_URL kosong)
-# DeepSeek V4.1 Flash: HF deepseek-ai/DeepSeek-V4.1-Flash, OpenRouter deepseek/deepseek-v4.1-flash
-# (butuh key; tidak tersedia di HF Space gratis karena model ~763B)
+# DeepSeek V4.1 Flash ada di HF (deepseek-ai/DeepSeek-V4.1-Flash), OpenRouter
+# (deepseek/deepseek-v4.1-flash), dan Workers AI (@cf/deepseek-ai/deepseek-v4.1-flash-1017)
+# tapi model ini hanya di paid plan — sisanya pakai llama-3.1-8b-instruct-fast.
 bun run deploy
 ```
 

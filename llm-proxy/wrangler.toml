@@ -1,0 +1,6 @@
+name = "vd-llm-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-11-29"
+
+[ai]
+binding = "AI"

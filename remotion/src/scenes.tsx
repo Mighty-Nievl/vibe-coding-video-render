@@ -1,5 +1,6 @@
 import React from 'react';
 import {useCurrentFrame, useVideoConfig} from 'remotion';
+import {PixelFx} from './PixelFx';
 import {SceneViewProps} from './props';
 import {C, W} from './theme';
 import {Arrow, at, Bg, Caption, Card, ease, Pill, pop, Tag, Title, Underline} from './ui';
@@ -21,7 +22,7 @@ const mono: React.CSSProperties = {fontFamily: 'JBM'};
 const sans: React.CSSProperties = {fontFamily: 'Inter'};
 
 /* ------------------------------ Scene 1 ------------------------------ */
-export const Scene1Hook: React.FC<SceneViewProps> = ({title, text, duration}) => {
+export const Scene1Hook: React.FC<SceneViewProps> = ({title, text, duration, style}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const p = pop(f, fps, at(fps, 4));
@@ -38,6 +39,9 @@ export const Scene1Hook: React.FC<SceneViewProps> = ({title, text, duration}) =>
         p={p}
       />
       <Underline y={690} p={ease(f, at(fps, 22), at(fps, 42))} />
+      {style === 'pixel' ? (
+        <PixelFx name="cartoon-pow" time={f / fps - 0.5} x={620} y={250} scale={2.1} />
+      ) : null}
 
       <div
         style={{
@@ -162,7 +166,7 @@ const CODE = [
   ['};'],
 ];
 
-export const Scene2Concept: React.FC<SceneViewProps> = ({title, text, duration}) => {
+export const Scene2Concept: React.FC<SceneViewProps> = ({title, text, duration, style}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const preview = ease(f, at(fps, 110), at(fps, 155));
@@ -312,7 +316,7 @@ export const Scene2Concept: React.FC<SceneViewProps> = ({title, text, duration})
 };
 
 /* ------------------------------ Scene 3 ------------------------------ */
-export const Scene3Iteration: React.FC<SceneViewProps> = ({title, text, duration}) => {
+export const Scene3Iteration: React.FC<SceneViewProps> = ({title, text, duration, style}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const active = f < at(fps, 150) ? 0 : f < at(fps, 300) ? 1 : 2;
@@ -477,7 +481,7 @@ export const Scene3Iteration: React.FC<SceneViewProps> = ({title, text, duration
 };
 
 /* ------------------------------ Scene 4 ------------------------------ */
-export const Scene4Tradeoff: React.FC<SceneViewProps> = ({title, text, duration}) => {
+export const Scene4Tradeoff: React.FC<SceneViewProps> = ({title, text, duration, style}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const p1 = ease(f, at(fps, 22), at(fps, 54));
@@ -567,7 +571,7 @@ export const Scene4Tradeoff: React.FC<SceneViewProps> = ({title, text, duration}
 };
 
 /* ------------------------------ Scene 5 ------------------------------ */
-export const Scene5Outro: React.FC<SceneViewProps> = ({title, text, duration}) => {
+export const Scene5Outro: React.FC<SceneViewProps> = ({title, text, duration, style}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const panel = ease(f, at(fps, 20), at(fps, 50));
@@ -584,6 +588,18 @@ export const Scene5Outro: React.FC<SceneViewProps> = ({title, text, duration}) =
         p={pop(f, fps, at(fps, 6))}
       />
       <Underline y={650} p={ease(f, at(fps, 18), at(fps, 40))} />
+      {style === 'pixel' ? (
+        <PixelFx name="confetti" time={f / fps - 0.8} x={300} y={260} scale={2.4} />
+      ) : null}
+      {style === 'pixel' ? (
+        <PixelFx
+          name="crt-off"
+          time={f / fps - Math.max(0, duration - 2)}
+          x={0}
+          y={660}
+          scale={3.4}
+        />
+      ) : null}
 
       <div
         style={{

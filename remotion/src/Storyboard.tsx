@@ -50,11 +50,28 @@ export const Storyboard: React.FC<VideoProps> = (props) => {
           const to = Math.round((scene.start + scene.duration) * FPS);
           return (
             <Sequence key={i} from={from} durationInFrames={Math.max(1, to - from)}>
-              <Scene title={props.title} text={scene.text} duration={scene.duration} />
+              <Scene
+                title={props.title}
+                text={scene.text}
+                duration={scene.duration}
+                style={props.style}
+              />
             </Sequence>
           );
         })}
         <Progress />
+        {props.style === 'pixel' ? (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              background:
+                'repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 3px, rgba(0,0,0,0.16) 3px 4px)',
+              opacity: 0.38,
+            }}
+          />
+        ) : null}
       </div>
     </div>
   );

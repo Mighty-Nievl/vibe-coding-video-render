@@ -1,4 +1,4 @@
-export type SceneViewProps = {title: string; text: string; duration: number}
+export type SceneViewProps = {title: string; text: string; duration: number; style: string}
 
 export type SceneProp = {text: string; duration?: number}
 
@@ -7,7 +7,7 @@ export type VideoProps = {
   naskah: string
   aspect: '16:9' | '9:16' | '1:1' | '4:5'
   duration: number
-  style: 'cinematic' | 'minimal' | 'tech' | 'story'
+  style: 'cinematic' | 'minimal' | 'tech' | 'story' | 'pixel'
   template: 'explainer' | 'showcase' | 'list' | 'custom'
   voice: 'id-ID' | 'en-US' | 'none'
   scenes: SceneProp[]
@@ -45,6 +45,7 @@ const STYLE_FILTER: Record<VideoProps['style'], string> = {
   minimal: 'saturate(0.55) contrast(1.06)',
   tech: 'hue-rotate(18deg) saturate(1.25)',
   story: 'sepia(0.22) saturate(1.18)',
+  pixel: 'contrast(1.05) saturate(0.92)',
 }
 
 export const styleFilter = (style: VideoProps['style']) =>

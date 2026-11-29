@@ -22,6 +22,7 @@ Output terbaru:
 
 ## Catatan render
 
+- Style `pixel` memakai sprite sheet dari [`patch-gg/pixelfx`](https://github.com/patch-gg/pixelfx) (MIT): `cartoon-pow` di scene hook, `confetti` + `crt-off` di scene CTA. Sheet PNG/JSON disimpan di `remotion/public/fx/` dan dipilih per frame oleh `PixelFx.tsx`, tetap deterministik.
 - Semua motion deterministik: waktu diturunkan dari frame/time yang diberikan runtime, bukan `Date.now()` / `Math.random()`.
 - HyperFrames memakai protokol `hf-seek`; three.js diakses sebagai ES module lokal (tanpa fetch jaringan saat render).
 - Remotion memakai `useCurrentFrame()` per `<Sequence>`, `@remotion/media` untuk audio, dan `@remotion/fonts` untuk font lokal.

@@ -1,7 +1,8 @@
-import React from 'react';
 import {Audio} from '@remotion/media';
-import {Sequence, staticFile} from 'remotion';
+import React from 'react';
+import {Sequence, staticFile, useVideoConfig} from 'remotion';
 import {Fonts} from './Fonts';
+import {buildScenes, styleFilter, VideoProps} from './props';
 import {
   Scene1Hook,
   Scene2Concept,
@@ -9,8 +10,8 @@ import {
   Scene4Tradeoff,
   Scene5Outro,
 } from './scenes';
+import {FPS, H, W} from './theme';
 import {Progress} from './ui';
-import {SCENES} from './theme';
 
 const COMPONENTS = [
   Scene1Hook,
@@ -20,18 +21,41 @@ const COMPONENTS = [
   Scene5Outro,
 ];
 
-export const Storyboard: React.FC = () => (
-  <>
-    <Fonts />
-    <Audio src={staticFile('voiceover.mp3')} />
-    {SCENES.map((scene, i) => {
-      const Scene = COMPONENTS[i];
-      return (
-        <Sequence key={i} from={scene.from} durationInFrames={scene.dur}>
-          <Scene />
-        </Sequence>
-      );
-    })}
-    <Progress />
-  </>
-);
+export const Storyboard: React.FC<VideoProps> = (props) => {
+  const scenes = buildScenes(props);
+  const filter = styleFilter(props.style);
+  const {width, height} = useVideoConfig();
+  const scale = Math.min(width / W, height / H);
+  const left = (width - W * scale) / 2;
+  const top = (height - H * scale) / 2;
+
+  return (
+    <div style={{position: 'absolute', inset: 0, background: '#0d1f1a', filter}}>
+      <Fonts />
+      <Audio src={staticFile('voiceover.mp3')} />
+      <div
+        style={{
+          position: 'absolute',
+          left,
+          top,
+          width: W,
+          height: H,
+          transform: `scale(${scale})`,
+          transformOrigin: 'top left',
+        }}
+      >
+        {scenes.map((scene, i) => {
+          const Scene = COMPONENTS[i % COMPONENTS.length];
+          const from = Math.round(scene.start * FPS);
+          const to = Math.round((scene.start + scene.duration) * FPS);
+          return (
+            <Sequence key={i} from={from} durationInFrames={Math.max(1, to - from)}>
+              <Scene title={props.title} text={scene.text} duration={scene.duration} />
+            </Sequence>
+          );
+        })}
+        <Progress />
+      </div>
+    </div>
+  );
+};

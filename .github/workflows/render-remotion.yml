@@ -1,4 +1,4 @@
-name: Render Remotion storyboard (55s / 1080x1920)
+name: Render Remotion storyboard (props dari dashboard)
 
 on:
   workflow_dispatch:
@@ -7,12 +7,53 @@ on:
         description: "Judul video"
         required: false
         default: "Vibe Coding Storyboard — Remotion"
+      naskah:
+        description: "Naskah narasi"
+        required: false
+        default: ""
+      aspect:
+        description: "16:9, 9:16, 1:1, atau 4:5"
+        required: false
+        default: "9:16"
+      duration:
+        description: "Durasi detik"
+        required: false
+        default: "55"
+      style:
+        description: "cinematic, minimal, tech, story"
+        required: false
+        default: "cinematic"
+      template:
+        description: "explainer, showcase, list, custom"
+        required: false
+        default: "explainer"
+      voice:
+        description: "id-ID, en-US, none"
+        required: false
+        default: "id-ID"
+      props:
+        description: "JSON props lengkap (opsional, mengalahkan input di atas)"
+        required: false
+        default: ""
+      frames_run_id:
+        description: "Isi untuk encode ulang dari run lama"
+        required: false
+        default: ""
 
 jobs:
   render:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      IN_TITLE: ${{ inputs.title }}
+      IN_NASKAH: ${{ inputs.naskah }}
+      IN_ASPECT: ${{ inputs.aspect }}
+      IN_DURATION: ${{ inputs.duration }}
+      IN_STYLE: ${{ inputs.style }}
+      IN_TEMPLATE: ${{ inputs.template }}
+      IN_VOICE: ${{ inputs.voice }}
+      IN_PROPS: ${{ inputs.props }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,7 +69,34 @@ jobs:
           sudo apt-get install -y -qq ffmpeg
           python3 -m pip install --quiet edge-tts
 
-      - name: Prepare voiceover and public assets
+      - name: Tulis props.json
+        run: |
+          python3 - <<'PY'
+          import json, os
+          raw = os.environ.get('IN_PROPS', '').strip()
+          if raw:
+              props = json.loads(raw)
+          else:
+              props = {
+                  'title': os.environ.get('IN_TITLE') or 'Vibe Coding Storyboard — Remotion',
+                  'naskah': os.environ.get('IN_NASKAH') or '',
+                  'aspect': os.environ.get('IN_ASPECT') or '9:16',
+                  'duration': int(float(os.environ.get('IN_DURATION') or 55)),
+                  'style': os.environ.get('IN_STYLE') or 'cinematic',
+                  'template': os.environ.get('IN_TEMPLATE') or 'explainer',
+                  'voice': os.environ.get('IN_VOICE') or 'id-ID',
+                  'scenes': [],
+                  'assets': [],
+              }
+          with open('props.json', 'w', encoding='utf-8') as f:
+              json.dump(props, f, ensure_ascii=False)
+          print('props:', props.get('aspect'), props.get('duration'), props.get('style'), props.get('voice'))
+          PY
+
+      - name: Generate voiceover sesuai props
+        run: python3 make_remotion_voice.py --props props.json
+
+      - name: Prepare public assets
         working-directory: remotion
         run: npm run prepare:assets
 
@@ -36,15 +104,16 @@ jobs:
         working-directory: remotion
         run: npm ci
 
-      - name: Render 1650 frames with Remotion
+      - name: Render dengan props
         working-directory: remotion
-        run: npx remotion render src/index.ts Storyboard out/render.mp4 --codec=h264 --crf=18 --log=error
+        run: npx remotion render src/index.ts Storyboard out/render.mp4 --props=../props.json --codec=h264 --crf=18 --log=error
 
-      - name: Trim to exactly 55.000s
+      - name: Trim ke durasi props
         working-directory: remotion
         run: |
+          DUR=$(python3 -c "import json;print(json.load(open('../props.json')).get('duration',55))")
           ffmpeg -y -i out/render.mp4 -c:v copy -c:a aac -b:a 160k \
-            -af atrim=end=55 -t 55 -movflags +faststart \
+            -af atrim=end=$DUR -t $DUR -movflags +faststart \
             out/remotion-storyboard.mp4
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate \
             -of default=nw=1 out/remotion-storyboard.mp4

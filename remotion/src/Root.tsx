@@ -1,15 +1,25 @@
 import React from 'react';
-import {Composition} from 'remotion';
+import {CalculateMetadataFunction, Composition} from 'remotion';
+import {clampDuration, defaultProps, dimensionsOf, VideoProps} from './props';
 import {Storyboard} from './Storyboard';
-import {DURATION, FPS, H, W} from './theme';
+import {FPS} from './theme';
+
+const calculateMetadata: CalculateMetadataFunction<VideoProps> = ({props}) => {
+  const [width, height] = dimensionsOf(props.aspect);
+  return {
+    width,
+    height,
+    durationInFrames: clampDuration(props.duration) * FPS,
+    fps: FPS,
+    props,
+  };
+};
 
 export const RemotionRoot: React.FC = () => (
   <Composition
     id="Storyboard"
     component={Storyboard}
-    durationInFrames={DURATION}
-    fps={FPS}
-    width={W}
-    height={H}
+    defaultProps={defaultProps}
+    calculateMetadata={calculateMetadata}
   />
 );

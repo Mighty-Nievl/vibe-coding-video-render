@@ -1,13 +1,27 @@
 import React from 'react';
 import {useCurrentFrame, useVideoConfig} from 'remotion';
+import {SceneViewProps} from './props';
 import {C, W} from './theme';
 import {Arrow, at, Bg, Caption, Card, ease, Pill, pop, Tag, Title, Underline} from './ui';
+
+function titleLines(title: string): string[] {
+  const words = String(title || '').toUpperCase().split(/\s+/).filter(Boolean)
+  const lines: string[] = []
+  let cur = ''
+  for (const word of words) {
+    if ((cur + ' ' + word).trim().length > 15) { lines.push(cur.trim()); cur = word }
+    else cur = (cur + ' ' + word).trim()
+  }
+  if (cur) lines.push(cur)
+  const out = lines.slice(0, 3)
+  return out.length ? out : ['VIBE CODING']
+}
 
 const mono: React.CSSProperties = {fontFamily: 'JBM'};
 const sans: React.CSSProperties = {fontFamily: 'Inter'};
 
 /* ------------------------------ Scene 1 ------------------------------ */
-export const Scene1Hook: React.FC = () => {
+export const Scene1Hook: React.FC<SceneViewProps> = ({title, text, duration}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const p = pop(f, fps, at(fps, 4));
@@ -18,7 +32,7 @@ export const Scene1Hook: React.FC = () => {
       <Bg />
       <Pill text="VIBE CODING" y={210} p={pop(f, fps, at(fps, 0))} />
       <Title
-        lines={['NGODING MODAL', 'NGOBROL', 'DOANG?!']}
+        lines={titleLines(title)}
         y={340}
         size={88}
         p={p}
@@ -110,7 +124,7 @@ export const Scene1Hook: React.FC = () => {
             ...sans,
           }}
         >
-          "Pernah kebayang bikin aplikasi..."
+          {String(text).slice(0, 42)}
         </div>
         <div
           style={{
@@ -130,7 +144,7 @@ export const Scene1Hook: React.FC = () => {
         </div>
       </div>
 
-      <Caption text="Pernah kebayang bikin aplikasi, tapi kamu nggak nulis kodenya sama sekali? Kenalin, ini namanya vibe coding." dur={150} />
+      <Caption text={text} dur={duration} />
     </>
   );
 };
@@ -148,7 +162,7 @@ const CODE = [
   ['};'],
 ];
 
-export const Scene2Concept: React.FC = () => {
+export const Scene2Concept: React.FC<SceneViewProps> = ({title, text, duration}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const preview = ease(f, at(fps, 110), at(fps, 155));
@@ -170,7 +184,7 @@ export const Scene2Concept: React.FC = () => {
           INPUT · PROMPT BAHASA SEHARI-HARI
         </div>
         <div style={{...sans, fontSize: 34, fontWeight: 800, color: C.ink, lineHeight: 1.25}}>
-          "Buatin halaman kasir sederhana, warna hijau gelap, tombolnya rapi."
+          {String(text).slice(0, 96)}
         </div>
       </Card>
 
@@ -292,13 +306,13 @@ export const Scene2Concept: React.FC = () => {
         </div>
       </div>
 
-      <Caption text="Jadi alih-alih pusing mikirin sintaks atau hafalin rumus bahasa pemrograman, kamu cukup ngobrol pakai bahasa sehari-hari ke AI." dur={390} />
+      <Caption text={text} dur={duration} />
     </>
   );
 };
 
 /* ------------------------------ Scene 3 ------------------------------ */
-export const Scene3Iteration: React.FC = () => {
+export const Scene3Iteration: React.FC<SceneViewProps> = ({title, text, duration}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const active = f < at(fps, 150) ? 0 : f < at(fps, 300) ? 1 : 2;
@@ -346,7 +360,7 @@ export const Scene3Iteration: React.FC = () => {
           FEEDBACK USER
         </div>
         <div style={{...sans, fontSize: 32, fontWeight: 800, color: C.ink}}>
-          "Warna hijau gelap, tombolnya rapi..."
+          {String(text).slice(0, 80)}
         </div>
       </Card>
 
@@ -457,13 +471,13 @@ export const Scene3Iteration: React.FC = () => {
         </div>
       </div>
 
-      <Caption text="Misalnya: buatin halaman kasir sederhana, warna hijau gelap, tombolnya rapi. AI langsung buatin kodenya." dur={450} />
+      <Caption text={text} dur={duration} />
     </>
   );
 };
 
 /* ------------------------------ Scene 4 ------------------------------ */
-export const Scene4Tradeoff: React.FC = () => {
+export const Scene4Tradeoff: React.FC<SceneViewProps> = ({title, text, duration}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const p1 = ease(f, at(fps, 22), at(fps, 54));
@@ -547,13 +561,13 @@ export const Scene4Tradeoff: React.FC = () => {
         CAUTION · REVIEW KODE SEBELUM LIVE
       </div>
 
-      <Caption text="Enaknya, bikin prototipe atau alat bantu jadi super cepat. Tapi ingat, kalau aplikasinya sudah dipakai banyak orang." dur={450} />
+      <Caption text={text} dur={duration} />
     </>
   );
 };
 
 /* ------------------------------ Scene 5 ------------------------------ */
-export const Scene5Outro: React.FC = () => {
+export const Scene5Outro: React.FC<SceneViewProps> = ({title, text, duration}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const panel = ease(f, at(fps, 20), at(fps, 50));
@@ -564,7 +578,7 @@ export const Scene5Outro: React.FC = () => {
       <Bg />
       <Pill text="TAMPILKAN KOMENTAR" y={200} p={pop(f, fps, at(fps, 0))} />
       <Title
-        lines={['MAU BIKIN', 'APLIKASI APA', 'HARI INI?!']}
+        lines={titleLines(title)}
         y={330}
         size={86}
         p={pop(f, fps, at(fps, 6))}
@@ -669,7 +683,7 @@ export const Scene5Outro: React.FC = () => {
         </div>
       </div>
 
-      <Caption text="Kalau kamu bisa bikin satu aplikasi lewat vibe coding hari ini, mau bikin aplikasi apa? Tulis di kolom komentar!" dur={210} />
+      <Caption text={text} dur={duration} />
 
       <div
         style={{

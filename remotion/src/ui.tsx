@@ -1,6 +1,6 @@
 import React from 'react';
 import {interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
-import {C, DURATION, W} from './theme';
+import {C, W} from './theme';
 
 /** Ubah offset frame yang ditulis pada 30 fps ke fps komposisi saat ini. */
 export const at = (fps: number, framesAt30: number) =>
@@ -272,7 +272,8 @@ export const Caption: React.FC<{text: string; dur: number}> = ({
 
 export const Progress: React.FC = () => {
   const f = useCurrentFrame();
-  const p = Math.max(0, Math.min(1, f / DURATION));
+  const {durationInFrames} = useVideoConfig();
+  const p = Math.max(0, Math.min(1, f / durationInFrames));
   return (
     <div
       style={{

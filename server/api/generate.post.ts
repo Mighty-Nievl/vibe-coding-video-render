@@ -1,0 +1,64 @@
+import { rateLimit, upsertJobIndex, write } from '../utils/store'
+import { triggerRender } from '../utils/renderer'
+
+const ASPECTS = ['16:9', '9:16', '1:1', '4:5']
+const STYLES = ['cinematic', 'minimal', 'tech', 'story', 'pixel']
+const VOICES = ['id-ID', 'pria_1', 'pria_2', 'wanita_1', 'wanita_2', 'wanita_3', 'en-US', 'none']
+const TEMPLATES = ['explainer', 'showcase', 'list', 'custom', 'cartoon']
+
+function pick(value: unknown, allowed: string[], fallback: string) {
+  const s = String(value || '')
+  return allowed.includes(s) ? s : fallback
+}
+
+export default defineEventHandler(async (event) => {
+  await rateLimit(event, 'generate', 20, 3600)
+
+  const body = await readBody(event)
+  const title = String(body?.title || 'Vibe coding').trim().slice(0, 120)
+  const naskah = String(body?.naskah || '').trim().slice(0, 20_000)
+  if (!naskah) throw createError({ statusCode: 400, statusMessage: 'Naskah tidak boleh kosong' })
+
+  const options = {
+    aspect: pick(body?.aspect, ASPECTS, '16:9'),
+    style: pick(body?.style, STYLES, 'cinematic'),
+    voice: pick(body?.voice, VOICES, 'id-ID'),
+    template: pick(body?.template, TEMPLATES, 'explainer'),
+    duration: Math.min(300, Math.max(5, Math.round(Number(body?.duration) || 30))),
+  }
+  const assets = Array.isArray(body?.assets)
+    ? body.assets
+      .filter((key: unknown) => typeof key === 'string' && /^(assets|videos)\/[A-Za-z0-9._-]+$/.test(key))
+      .slice(0, 10)
+    : []
+
+  const requestId = `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  const dispatchedAt = new Date()
+  const run = await triggerRender(event, { title, naskah, requestId, dispatchedAt, options, assets })
+
+  const record = {
+    id: run.id,
+    request_id: requestId,
+    renderer: String(envOf(event).RENDERER || 'github'),
+    attempt: 1,
+    video_key: run.video_key || null,
+    updated_at: dispatchedAt.toISOString(),
+    title,
+    naskah,
+    ...options,
+    assets,
+    status: run.status,
+    conclusion: run.conclusion,
+    html_url: run.html_url,
+    created_at: dispatchedAt.toISOString(),
+    steps: [],
+    steps_synced_at: null,
+  }
+  try {
+    await write(event, `jobs/${record.id}.json`, JSON.stringify(record))
+    await upsertJobIndex(event, record)
+  } catch (e: any) {
+    console.warn(`[generate] gagal menyimpan ${record.id}:`, e.message)
+  }
+  return record
+})

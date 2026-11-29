@@ -1,0 +1,7 @@
+name = "video-dashboard"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-28"
+
+[vars]
+NUXT_GITHUB_REPO = "Mighty-Nievl/vibe-coding-video-render"
+NUXT_GITHUB_WORKFLOW = "render-remotion.yml"

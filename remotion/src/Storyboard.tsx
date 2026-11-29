@@ -1,6 +1,7 @@
 import {Audio} from '@remotion/media';
 import React from 'react';
 import {Sequence, staticFile, useVideoConfig} from 'remotion';
+import {CartoonStory} from './CartoonStory';
 import {Fonts} from './Fonts';
 import {buildScenes, styleFilter, VideoProps} from './props';
 import {
@@ -44,7 +45,10 @@ export const Storyboard: React.FC<VideoProps> = (props) => {
           transformOrigin: 'top left',
         }}
       >
-        {scenes.map((scene, i) => {
+        {props.template === 'cartoon' ? (
+          <CartoonStory {...props} />
+        ) : (
+          scenes.map((scene, i) => {
           const Scene = COMPONENTS[i % COMPONENTS.length];
           const from = Math.round(scene.start * FPS);
           const to = Math.round((scene.start + scene.duration) * FPS);
@@ -58,8 +62,9 @@ export const Storyboard: React.FC<VideoProps> = (props) => {
               />
             </Sequence>
           );
-        })}
-        <Progress />
+          })
+        )}
+        {props.template !== 'cartoon' ? <Progress /> : null}
         {props.style === 'pixel' ? (
           <div
             style={{

@@ -8,7 +8,7 @@ export type VideoProps = {
   aspect: '16:9' | '9:16' | '1:1' | '4:5'
   duration: number
   style: 'cinematic' | 'minimal' | 'tech' | 'story' | 'pixel'
-  template: 'explainer' | 'showcase' | 'list' | 'custom'
+  template: 'explainer' | 'showcase' | 'list' | 'custom' | 'cartoon'
   voice: 'id-ID' | 'en-US' | 'none'
   scenes: SceneProp[]
   assets: string[]

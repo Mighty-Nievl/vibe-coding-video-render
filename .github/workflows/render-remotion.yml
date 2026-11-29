@@ -25,7 +25,7 @@ on:
         required: false
         default: "cinematic"
       template:
-        description: "explainer, showcase, list, custom"
+        description: "explainer, showcase, list, custom, cartoon"
         required: false
         default: "explainer"
       voice:
@@ -80,7 +80,7 @@ jobs:
           allowed = {
               'aspect': ['16:9', '9:16', '1:1', '4:5'],
               'style': ['cinematic', 'minimal', 'tech', 'story', 'pixel'],
-              'template': ['explainer', 'showcase', 'list', 'custom'],
+              'template': ['explainer', 'showcase', 'list', 'custom', 'cartoon'],
               'voice': ['id-ID', 'pria_1', 'pria_2', 'wanita_1', 'wanita_2', 'wanita_3', 'en-US', 'none'],
           }
           defaults = {'aspect': '9:16', 'duration': 55, 'style': 'cinematic',

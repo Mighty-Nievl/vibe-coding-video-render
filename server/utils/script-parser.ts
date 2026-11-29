@@ -1,0 +1,209 @@
+import type {
+  UniversalCenterPropType,
+  UniversalLeftAction,
+  UniversalLeftAvatar,
+  UniversalRightAction,
+  UniversalRightAvatar,
+  UniversalScene,
+} from '../../remotion/types/scene'
+
+const LEFT_AVATARS = ['elder', 'person', 'fox', 'robot', 'none']
+const RIGHT_AVATARS = ['neighbor', 'person', 'turtle', 'boss', 'fox', 'robot', 'elder', 'none']
+const LEFT_ACTIONS = ['idle', 'working', 'pointing', 'sad']
+const RIGHT_ACTIONS = ['idle', 'laughing', 'cheering']
+const CENTER_TYPES = ['none', 'plant_stage_1', 'plant_stage_2', 'plant_stage_3', 'chart_up', 'trophy', 'custom_image']
+
+const FPS = 30
+
+const SYSTEM = `Kamu adalah pemecah naskah video. Kembalikan HANYA JSON valid: {"scenes": UniversalScene[]}.
+UniversalScene = {id:string, durationInFrames:number, narration:string, badgeText?:string,
+leftActor?:{avatar:'elder'|'person'|'fox'|'turtle'|'robot'|'neighbor'|'boss'|'none', action:'idle'|'working'|'pointing'|'sad'|'laughing'|'cheering', speech?:string},
+rightActor?:{avatar:'neighbor'|'person'|'turtle'|'boss'|'fox'|'robot'|'elder'|'none', action:'idle'|'laughing'|'cheering'|'working'|'pointing'|'sad', speech?:string},
+centerProp?:{type:'none'|'plant_stage_1'|'plant_stage_2'|'plant_stage_3'|'chart_up'|'trophy'|'custom_image', imageUrl?:string, label?:string},
+referenceMediaUrl?:string}.
+Aturan: 3-6 scene; narration diambil persis dari potongan naskah; pilih avatar/action/centerProp.type paling relevan; speech maksimal 2 kata dan hanya untuk seruan/ekspresi; durationInFrames proporsional dengan jumlah kata dikali 30 fps.`
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value))
+}
+
+function proportionalFrames(weights: number[], durationSec: number): number[] {
+  const total = Math.max(1, Math.round(durationSec * FPS))
+  const sum = weights.reduce((a, b) => a + b, 0) || weights.length || 1
+  let used = 0
+  return weights.map((weight, i) => {
+    const frames = i === weights.length - 1
+      ? Math.max(1, total - used)
+      : Math.max(1, Math.round((weight / sum) * total))
+    used += frames
+    return frames
+  })
+}
+
+function detectAvatar(text: string, rightSide: boolean) {
+  const lower = text.toLowerCase()
+  if (/robot|mesin|kode|ai\b/.test(lower)) return 'robot'
+  if (/anak|kids|lucu|fox|rubah/.test(lower)) return 'fox'
+  if (/turtle|kura|lambat/.test(lower)) return 'turtle'
+  if (/bos|manager|atasan|boss/.test(lower)) return 'boss'
+  if (/nenek|kakek|tua|elder|petani/.test(lower)) return 'elder'
+  if (/tetangga|teman|neighbor/.test(lower)) return 'neighbor'
+  return rightSide ? 'neighbor' : 'person'
+}
+
+function detectAction(text: string, rightSide: boolean) {
+  const lower = text.toLowerCase()
+  if (/siram|air|tanam|tumbuh|kerja|bangun|working/.test(lower)) return 'working'
+  if (/tunjuk|lihat|pointing/.test(lower)) return 'pointing'
+  if (/sedih|sad|kecewa/.test(lower)) return 'sad'
+  if (/tawa|lawa|lucu|ha ha|haha/.test(lower)) return rightSide ? 'laughing' : 'idle'
+  if (/rayakan|yeay|sukses|cheer/.test(lower)) return rightSide ? 'cheering' : 'idle'
+  return 'idle'
+}
+
+function detectCenter(text: string): UniversalScene['centerProp'] {
+  const lower = text.toLowerCase()
+  if (/grafik|chart|naik|pertumbuhan data/.test(lower)) return {type: 'chart_up'}
+  if (/trophy|juara|menang|penghargaan/.test(lower)) return {type: 'trophy'}
+  if (/akar|bawah tanah|mengakar/.test(lower)) return {type: 'plant_stage_3', label: 'Akar'}
+  if (/kecambah|tumbuh|sprout/.test(lower)) return {type: 'plant_stage_2', label: 'Kecambah'}
+  if (/biji|benih|tanam/.test(lower)) return {type: 'plant_stage_1', label: 'Biji'}
+  return {type: 'none'}
+}
+
+function shortSpeech(text: string): string | undefined {
+  const found = text.match(/\b(?:wah|wow|haha|hehe|mantap|yeay|astaga|oke|siap|hey)\b/ig)
+  return found ? found.slice(0, 2).join(' ') : undefined
+}
+
+/** Fallback tanpa API key: pecah per kalimat, 3-6 scene, tetap frame-akurat. */
+export function heuristicScenes(naskah: string, durationSec: number): UniversalScene[] {
+  const sentences = String(naskah || '')
+    .split(/(?<=[.!?])\s+/)
+    .map(s => s.trim())
+    .filter(Boolean)
+  const target = clamp(sentences.length || 1, 3, 6)
+  const size = Math.ceil((sentences.length || 1) / target)
+  const chunks: string[] = []
+  for (let i = 0; i < sentences.length; i += size) {
+    chunks.push(sentences.slice(i, i + size).join(' '))
+  }
+  while (chunks.length < 3) chunks.push(chunks[chunks.length - 1] || 'Lanjut cerita.')
+  const scenes = chunks.slice(0, 6)
+  const frames = proportionalFrames(scenes.map(s => s.split(/\s+/).length), durationSec)
+
+  return scenes.map((narration, i) => {
+    const leftRaw = detectAction(narration, false)
+    const rightRaw = detectAction(narration, true)
+    const speech = shortSpeech(narration)
+    return {
+      id: `scene-${i}`,
+      durationInFrames: frames[i] ?? Math.max(1, Math.round(durationSec * FPS)),
+      narration,
+      badgeText: i === 0 ? 'MULAI' : undefined,
+      leftActor: {
+        avatar: (LEFT_AVATARS.includes(detectAvatar(narration, false))
+          ? detectAvatar(narration, false)
+          : 'person') as UniversalLeftAvatar,
+        action: (LEFT_ACTIONS.includes(leftRaw) ? leftRaw : 'idle') as UniversalLeftAction,
+        ...(speech ? {speech} : {}),
+      },
+      rightActor: {
+        avatar: (RIGHT_AVATARS.includes(detectAvatar(narration, true))
+          ? detectAvatar(narration, true)
+          : 'neighbor') as UniversalRightAvatar,
+        action: (RIGHT_ACTIONS.includes(rightRaw) ? rightRaw : 'idle') as UniversalRightAction,
+        ...(speech ? {speech} : {}),
+      },
+      centerProp: detectCenter(narration),
+    }
+  })
+}
+
+function sanitize(raw: unknown, naskah: string, durationSec: number): UniversalScene[] {
+  const list = Array.isArray(raw) ? raw : []
+  const scenes = list.slice(0, 6).filter(item => item && typeof item === 'object')
+  if (scenes.length < 3) return heuristicScenes(naskah, durationSec)
+
+  const frames = proportionalFrames(
+    scenes.map((s: any) => Math.max(1, String(s.narration || s.text || '').split(/\s+/).length)),
+    durationSec,
+  )
+
+  return scenes.map((item: any, i: number) => {
+    const centerRaw = item?.centerProp?.type
+    const centerType = centerRaw && CENTER_TYPES.includes(centerRaw) ? centerRaw : 'none'
+    const leftActionRaw = item?.leftActor?.action
+    const rightActionRaw = item?.rightActor?.action
+    const leftAction = leftActionRaw && LEFT_ACTIONS.includes(leftActionRaw) ? leftActionRaw : 'idle'
+    const rightAction = rightActionRaw && RIGHT_ACTIONS.includes(rightActionRaw) ? rightActionRaw : 'idle'
+    return {
+      id: String(item?.id || `scene-${i}`),
+      durationInFrames: frames[i] ?? Math.max(1, Math.round(durationSec * FPS)),
+      narration: String(item?.narration || item?.text || '').trim() || `Bagian ${i + 1}`,
+      badgeText: item?.badgeText ? String(item.badgeText).slice(0, 40) : undefined,
+      leftActor: item?.leftActor
+        ? {
+          avatar: (LEFT_AVATARS.includes(item.leftActor.avatar)
+            ? item.leftActor.avatar : 'person') as UniversalLeftAvatar,
+          action: leftAction as UniversalLeftAction,
+          ...(item.leftActor.speech ? {speech: String(item.leftActor.speech).split(/\s+/).slice(0, 2).join(' ')} : {}),
+        }
+        : undefined,
+      rightActor: item?.rightActor
+        ? {
+          avatar: (RIGHT_AVATARS.includes(item.rightActor.avatar)
+            ? item.rightActor.avatar : 'neighbor') as UniversalRightAvatar,
+          action: rightAction as UniversalRightAction,
+          ...(item.rightActor.speech ? {speech: String(item.rightActor.speech).split(/\s+/).slice(0, 2).join(' ')} : {}),
+        }
+        : undefined,
+      centerProp: {
+        type: centerType as UniversalCenterPropType,
+        ...(item?.centerProp?.imageUrl ? {imageUrl: String(item.centerProp.imageUrl)} : {}),
+        ...(item?.centerProp?.label ? {label: String(item.centerProp.label)} : {}),
+      },
+      ...(item?.referenceMediaUrl ? {referenceMediaUrl: String(item.referenceMediaUrl)} : {}),
+    }
+  })
+}
+
+/** Naskah bebas -> UniversalScene[]. Fallback heuristic bila API key tidak ada / gagal. */
+export async function parseScriptToScenes(
+  naskah: string,
+  style: string,
+  durationSec: number,
+): Promise<UniversalScene[]> {
+  const key = process.env.OPENROUTER_API_KEY
+  if (!key) return heuristicScenes(naskah, durationSec)
+
+  const model = process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini'
+  try {
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${key}`,
+        'content-type': 'application/json',
+        'HTTP-Referer': 'https://video-dashboard-8q3.pages.dev',
+        'X-Title': 'Video Generator',
+      },
+      body: JSON.stringify({
+        model,
+        response_format: {type: 'json_object'},
+        messages: [
+          {role: 'system', content: SYSTEM},
+          {role: 'user', content: `Gaya: ${style}. Durasi: ${durationSec} detik.\nNaskah:\n${naskah}`},
+        ],
+      }),
+      signal: AbortSignal.timeout(30_000),
+    })
+    if (!res.ok) throw new Error(`OpenRouter ${res.status}`)
+    const data: any = await res.json()
+    const content = data?.choices?.[0]?.message?.content
+    const parsed = JSON.parse(typeof content === 'string' ? content : '{}')
+    return sanitize(parsed?.scenes, naskah, durationSec)
+  } catch (e: any) {
+    console.warn('[script-parser] LLM gagal, pakai heuristic:', e.message)
+    return heuristicScenes(naskah, durationSec)
+  }
+}

@@ -45,29 +45,37 @@ def split_text(text: str, count: int) -> list[str]:
     return merged[:count]
 
 
-def build_timing(props: dict) -> tuple[float, list[tuple[float, float, str]]]:
+def build_timing(props: dict) -> tuple[float, list[tuple[float, float, str, str]]]:
     total = min(300, max(5, round(float(props.get("duration") or 55))))
     template = str(props.get("template") or "explainer")
     supplied = props.get("scenes") if isinstance(props.get("scenes"), list) else []
     count = 3 if template == "showcase" else 5
-    if template == "custom" and supplied:
-        count = max(1, len(supplied))
-
     if supplied:
-        items = [(str(s.get("text") or "").strip(), max(0.5, float(s.get("duration") or 1))) for s in supplied[:count]]
-        items = [x for x in items if x[0]]
-    else:
-        texts = split_text(str(props.get("naskah") or ""), count)
-        items = [(t, max(1, len(t))) for t in texts]
-    if not items:
-        items = [(DEFAULT_SCENES[0], 1)]
+        count = min(6, max(1, len(supplied)))
 
-    weight_sum = sum(w for _, w in items) or len(items)
-    out: list[tuple[float, float, str]] = []
+    raw: list[tuple[str, float, str]] = []
+    if supplied:
+        for i, scene in enumerate(supplied[:count]):
+            if not isinstance(scene, dict):
+                continue
+            text = str(scene.get("narration") or scene.get("text") or "").strip()
+            if not text:
+                continue
+            frames = float(scene.get("durationInFrames") or 0)
+            weight = frames / 30 if frames > 0 else max(0.5, float(scene.get("duration") or 1))
+            raw.append((text, weight, str(scene.get("id") or f"scene-{i}")))
+    else:
+        for text in split_text(str(props.get("naskah") or ""), count):
+            raw.append((text, max(1, len(text)), f"scene-{len(raw)}"))
+    if not raw:
+        raw = [(DEFAULT_SCENES[0], 1, "scene-0")]
+
+    weight_sum = sum(w for _, w, _ in raw) or len(raw)
+    out: list[tuple[float, float, str, str]] = []
     start = 0.0
-    for text, weight in items:
+    for text, weight, scene_id in raw:
         dur = weight / weight_sum * total
-        out.append((start, dur, text))
+        out.append((start, dur, text, scene_id))
         start += dur
     return total, out
 
@@ -111,7 +119,7 @@ def main() -> None:
     else:
         tmp = Path(tempfile.mkdtemp(prefix="remotion-voice-"))
         processed = []
-        for i, (start, duration, text) in enumerate(timing):
+        for i, (start, duration, text, _scene_id) in enumerate(timing):
             raw = tmp / f"raw{i}.mp3"
             subprocess.run([
                 "python3", "-m", "edge_tts", "--voice", voice,
@@ -132,7 +140,7 @@ def main() -> None:
         for f in processed:
             inputs += ["-i", str(f)]
         filters = [f"[{i}:a]adelay={round(start * 1000)}|{round(start * 1000)}[a{i}]"
-                   for i, (start, _, _) in enumerate(timing)]
+                   for i, (start, _, _, _) in enumerate(timing)]
         filters.append("".join(f"[a{i}]" for i in range(len(timing)))
                        + f"amix=inputs={len(timing)}:normalize=0,apad=whole_dur={total}[out]")
         subprocess.run([
@@ -144,17 +152,28 @@ def main() -> None:
     (ROOT / "data.js").write_text(
         "window.__VIDEO_DATA=" + json.dumps(
             {"duration": total, "mode": "remotion", "segments": [
-                {"text": text, "start": start, "duration": dur} for start, dur, text in timing
+                {"id": sid, "text": text, "start": start, "duration": dur}
+                for start, dur, text, sid in timing
             ]}, ensure_ascii=False,
         ) + ";\n",
         encoding="utf-8",
     )
-    # Frame timing dipakai Remotion agar Series.Sequence mengikuti panjang audio TTS.
-    cues = [{"start": start, "duration": dur, "text": text} for start, dur, text in timing]
+    # Durasi audio asli per scene + 12 frame padding dipakai Series.Sequence.
+    cues = [
+        {
+            "id": sid,
+            "start": start,
+            "duration": dur,
+            "text": text,
+            "durationInFrames": round(dur * 30) + 12,
+        }
+        for start, dur, text, sid in timing
+    ]
     timing_ts = ROOT / "remotion" / "src" / "generated" / "timing.ts"
     timing_ts.parent.mkdir(parents=True, exist_ok=True)
     timing_ts.write_text(
-        "export type VoiceoverCue = {start: number; duration: number; text: string};\n\n"
+        "export type VoiceoverCue = {start: number; duration: number; text: string; "
+        "id?: string; durationInFrames?: number};\n\n"
         "/** Di-generate oleh make_remotion_voice.py saat workflow render. */\n"
         "export const VOICEOVER_TIMING: VoiceoverCue[] = "
         + json.dumps(cues, ensure_ascii=False, indent=2)

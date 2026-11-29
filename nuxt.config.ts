@@ -24,6 +24,10 @@ export default defineNuxtConfig({
     '/': { headers: { 'cache-control': 'no-cache, must-revalidate' } },
   },
   css: ['~/assets/main.css'],
+  // Remotion punya tsconfig sendiri; Hindari bentrok JSX Vue vs React di typecheck root.
+  typescript: {
+    tsConfig: {exclude: ['../remotion/**']},
+  },
   runtimeConfig: {
     githubToken: '',
     githubRepo: process.env.NUXT_GITHUB_REPO || 'Mighty-Nievl/vibe-coding-video-render',

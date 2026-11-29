@@ -1,8 +1,9 @@
 import { rateLimit, upsertJobIndex, write } from '../utils/store'
 import { triggerRender } from '../utils/renderer'
+import { parseScriptToScenes } from '../utils/script-parser'
 
 const ASPECTS = ['16:9', '9:16', '1:1', '4:5']
-const STYLES = ['cinematic', 'minimal', 'tech', 'story', 'pixel']
+const STYLES = ['cinematic', 'minimal', 'tech', 'story', 'pixel', 'pastel-kids', 'dark-cyber', 'minimal-clean']
 const VOICES = ['id-ID', 'pria_1', 'pria_2', 'wanita_1', 'wanita_2', 'wanita_3', 'en-US', 'none']
 const TEMPLATES = ['explainer', 'showcase', 'list', 'custom', 'cartoon']
 
@@ -32,9 +33,16 @@ export default defineEventHandler(async (event) => {
       .slice(0, 10)
     : []
 
+  const manualScenes = Array.isArray(body?.props?.scenes) && body.props.scenes.length
+    ? body.props.scenes
+    : null
+  const scenes = manualScenes || await parseScriptToScenes(naskah, options.style, options.duration)
+
   const requestId = `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   const dispatchedAt = new Date()
-  const run = await triggerRender(event, { title, naskah, requestId, dispatchedAt, options, assets })
+  const run = await triggerRender(event, {
+    title, naskah, requestId, dispatchedAt, options, assets, scenes,
+  })
 
   const record = {
     id: run.id,
@@ -47,6 +55,7 @@ export default defineEventHandler(async (event) => {
     naskah,
     ...options,
     assets,
+    scenes,
     status: run.status,
     conclusion: run.conclusion,
     html_url: run.html_url,

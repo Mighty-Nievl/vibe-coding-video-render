@@ -93,9 +93,11 @@ export function resolveScenes(props: VideoProps): UniversalScene[] {
     });
   } else if (VOICEOVER_TIMING.length) {
     base = VOICEOVER_TIMING.map((cue, i) => ({
-      id: `voice-${i}`,
+      id: cue.id || `voice-${i}`,
       narration: cue.text,
-      durationInFrames: Math.round(cue.duration * FPS) + SCENE_PADDING_FRAMES,
+      durationInFrames: cue.durationInFrames
+        ? Math.round(cue.durationInFrames)
+        : Math.round(cue.duration * FPS) + SCENE_PADDING_FRAMES,
     }));
   } else {
     base = fromNaskah(props);

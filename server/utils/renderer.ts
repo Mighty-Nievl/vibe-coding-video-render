@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import type { UniversalScene } from '../../remotion/types/scene'
 import { envOf, github } from './store'
 
 export type RenderOptions = {
@@ -16,6 +17,7 @@ export type RenderJob = {
   dispatchedAt: Date
   options?: RenderOptions
   assets?: string[]
+  scenes?: UniversalScene[]
 }
 
 export type RenderRun = {
@@ -27,7 +29,7 @@ export type RenderRun = {
 }
 
 const ASPECTS = ['16:9', '9:16', '1:1', '4:5']
-const STYLES = ['cinematic', 'minimal', 'tech', 'story', 'pixel']
+const STYLES = ['cinematic', 'minimal', 'tech', 'story', 'pixel', 'pastel-kids', 'dark-cyber', 'minimal-clean']
 const VOICES = ['id-ID', 'pria_1', 'pria_2', 'wanita_1', 'wanita_2', 'wanita_3', 'en-US', 'none']
 const TEMPLATES = ['explainer', 'showcase', 'list', 'custom', 'cartoon']
 
@@ -54,7 +56,7 @@ export function buildInputs(job: RenderJob) {
     voice,
     template,
     duration,
-    scenes: [],
+    scenes: Array.isArray(job.scenes) ? job.scenes.slice(0, 6) : [],
     assets,
   }
 

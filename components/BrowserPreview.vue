@@ -55,7 +55,7 @@ function sceneList() {
   const sum = weights.reduce((a, b) => a + b, 0)
   let start = 0
   return parts.map((part, i) => {
-    const duration = weights[i] / sum * total
+    const duration = (weights[i] ?? 1) / sum * total
     const item = {text: part, start, duration}
     start += duration
     return item
@@ -170,7 +170,7 @@ function drawCartoon(
   ctx.globalAlpha = 1
   ctx.fillStyle = '#f3f4f5'
   ctx.font = `800 ${Math.round(W * 0.05)}px Inter, sans-serif`
-  wrapText(ctx, scenes[idx].text, W - 40, 3).forEach((line, i) =>
+  wrapText(ctx, scenes[idx]?.text ?? '', W - 40, 3).forEach((line, i) =>
     ctx.fillText(line, 20, H * 0.84 + W * 0.055 + i * W * 0.062),
   )
   ctx.fillStyle = p.accent
@@ -180,19 +180,19 @@ function drawCartoon(
 function draw(at = time.value) {
   const el = canvas.value
   if (!el) return
-  const [W, H] = size()
+  const [W, H] = size() ?? [1080, 1920]
   if (el.width !== W || el.height !== H) {
     el.width = W
     el.height = H
   }
   const ctx = el.getContext('2d')
   if (!ctx) return
-  const p = PALETTES[props.visualStyle] || PALETTES.cinematic
+  const p = (PALETTES[props.visualStyle] ?? PALETTES.cinematic)!
   const total = Math.max(1, props.duration || 30)
   const t = clip(ctx, at, 0, total)
   const scenes = sceneList()
   let idx = 0
-  for (let i = 0; i < scenes.length; i++) if (t >= scenes[i].start) idx = i
+  for (let i = 0; i < scenes.length; i++) if (t >= (scenes[i]?.start ?? 0)) idx = i
 
   if (props.template === 'cartoon') {
     drawCartoon(ctx, W, H, t, total, scenes, idx, p)
@@ -223,8 +223,9 @@ function draw(at = time.value) {
     ctx.globalAlpha = 1
   }
 
-  const local = t - scenes[idx].start
-  const appear = ease(ctx, local, 0, Math.min(0.6, scenes[idx].duration / 3))
+  const scene = scenes[idx] ?? {text: '', start: 0, duration: total}
+  const local = t - scene.start
+  const appear = ease(ctx, local, 0, Math.min(0.6, scene.duration / 3))
 
   ctx.save()
   ctx.globalAlpha = appear
@@ -259,7 +260,7 @@ function draw(at = time.value) {
     ctx.fillText(`SCENE ${idx + 1} / ${scenes.length}`, cx + 24, cy + 40)
     ctx.fillStyle = p.ink
     ctx.font = `700 ${Math.round(W * 0.032)}px Inter, sans-serif`
-    wrapText(ctx, scenes[idx].text, cw - 48, 3).forEach((line, i) =>
+    wrapText(ctx, scene.text, cw - 48, 3).forEach((line, i) =>
       ctx.fillText(line, cx + 24, cy + 82 + i * W * 0.042),
     )
     ctx.restore()
@@ -273,7 +274,7 @@ function draw(at = time.value) {
   ctx.textAlign = 'left'
   ctx.fillStyle = p.ink
   ctx.font = `700 ${Math.round(W * 0.026)}px Inter, sans-serif`
-  wrapText(ctx, scenes[idx].text, W - 48, 3).forEach((line, i) =>
+  wrapText(ctx, scene.text, W - 48, 3).forEach((line, i) =>
     ctx.fillText(line, 24, H - strip - 18 + 30 + i * W * 0.034),
   )
 
@@ -342,7 +343,11 @@ onBeforeUnmount(() => {
       <h3>Pratinjau di browser</h3>
       <span class="preview-hint">putar untuk melihat motion, MP4 final tetap dirender otomatis</span>
     </div>
-    <canvas ref="canvas" class="preview-canvas" :style="{aspectRatio: `${size()[0]} / ${size()[1]}`}" />
+    <canvas
+      ref="canvas"
+      class="preview-canvas"
+      :style="{aspectRatio: `${(size() ?? [1080, 1920])[0]} / ${(size() ?? [1080, 1920])[1]}`}"
+    />
     <div class="preview-controls">
       <button type="button" class="preview-btn" @click="playing ? pause() : play()">
         {{ playing ? '⏸ Jeda' : '▷ Putar' }}

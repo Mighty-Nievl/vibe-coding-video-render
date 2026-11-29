@@ -196,8 +196,9 @@ function contentOf(data: any): string {
 }
 
 /** CF_* di dashboard: CUSTOM_LLM_URL / KEY / MODEL, dengan kompatibilitas lama. */
-export function resolveLlmConfig(override?: LlmConfig) {
-  const env = process.env
+export function resolveLlmConfig(override?: LlmConfig, runtimeEnv?: Record<string, any>) {
+  // Di Cloudflare Pages secret ada di event.context.cloudflare.env, bukan process.env.
+  const env = {...process.env, ...(runtimeEnv || {})} as Record<string, any>
   const url = String(override?.url || env.CUSTOM_LLM_URL || env.HF_SPACE_URL
     || (env.OPENROUTER_API_KEY ? OPENROUTER_URL : '') || '')
   const key = String(override?.key ?? env.CUSTOM_LLM_KEY ?? env.HF_TOKEN
@@ -255,8 +256,9 @@ export async function parseScriptToScenes(
   style: string,
   durationSec: number,
   override?: LlmConfig,
+  runtimeEnv?: Record<string, any>,
 ): Promise<UniversalScene[]> {
-  const config = resolveLlmConfig(override)
+  const config = resolveLlmConfig(override, runtimeEnv)
   if (!config.url) return heuristicScenes(naskah, durationSec)
   try { return await callCustomProvider(naskah, style, durationSec, config) }
   catch (e: any) {

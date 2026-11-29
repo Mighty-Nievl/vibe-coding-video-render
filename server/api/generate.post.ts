@@ -1,4 +1,4 @@
-import { rateLimit, upsertJobIndex, write } from '../utils/store'
+import { envOf, rateLimit, upsertJobIndex, write } from '../utils/store'
 import { triggerRender } from '../utils/renderer'
 import { parseScriptToScenes, type LlmConfig } from '../utils/script-parser'
 
@@ -44,7 +44,7 @@ export default defineEventHandler(async (event) => {
     }
     : undefined
   const scenes = manualScenes
-    || await parseScriptToScenes(naskah, options.style, options.duration, llmConfig)
+    || await parseScriptToScenes(naskah, options.style, options.duration, llmConfig, envOf(event))
 
   const requestId = `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   const dispatchedAt = new Date()

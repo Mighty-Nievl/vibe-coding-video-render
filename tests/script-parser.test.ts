@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
-import {extractJsonObject, parseScriptToScenes} from '../server/utils/script-parser'
+import {extractJsonObject, parseScriptToScenes, resolveLlmConfig} from '../server/utils/script-parser'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -21,6 +21,19 @@ describe('extractJsonObject', () => {
 
   it('mengembalikan {} bila tidak ada objek', () => {
     expect(extractJsonObject('tidak ada json di sini')).toBe('{}')
+  })
+})
+
+describe('resolveLlmConfig', () => {
+  it('membaca secret dari runtime env Cloudflare', () => {
+    const config = resolveLlmConfig(undefined, {
+      CUSTOM_LLM_URL: 'https://example.invalid/v1',
+      CUSTOM_LLM_MODEL: 'fast-model',
+      CUSTOM_LLM_MAX_TOKENS: '512',
+    })
+    expect(config.url).toBe('https://example.invalid/v1')
+    expect(config.model).toBe('fast-model')
+    expect(config.maxTokens).toBe(512)
   })
 })
 

@@ -6,14 +6,18 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'key tidak valid' })
   }
 
-  if (await remoteMeta(event, key)) {
-    const url = await signedMediaUrl(event, key)
-    if (url) {
-      return new Response(null, {
-        status: 302,
-        headers: { Location: url, 'cache-control': 'private, max-age=300' },
-      })
-    }
+  // Gangguan sesekali saat HEAD/presign Tigris tidak boleh menggagalkan preview.
+  let url: string | null = null
+  try {
+    if (await remoteMeta(event, key)) url = await signedMediaUrl(event, key)
+  } catch (e: any) {
+    console.warn(`[preview] gagal menandatangani ${key}:`, e.message)
+  }
+  if (url) {
+    return new Response(null, {
+      status: 302,
+      headers: { Location: url, 'cache-control': 'private, max-age=300' },
+    })
   }
 
   const range = getHeader(event, 'range')

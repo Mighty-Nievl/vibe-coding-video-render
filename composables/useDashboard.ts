@@ -69,12 +69,18 @@ export function useDashboard() {
     applyTheme(localStorage.getItem('dash-theme') !== 'light')
     installDialogOutsideClick()
 
-    refreshJobs()
-      .then(() => {
+    // Cek sesi lewat endpoint publik dulu; jangan panggil /api/jobs saat belum login.
+    api('/api/session')
+      .then(async (session: any) => {
+        if (!session?.authenticated) {
+          state.authenticated.value = false
+          return
+        }
+        await refreshJobs()
         state.authenticated.value = true
-        return Promise.all([loadFeatured(), loadVideos(), loadAssets()])
+        await Promise.all([loadFeatured(), loadVideos(), loadAssets()])
+        connectStream()
       })
-      .then(connectStream)
       .catch(() => state.invalidateSession())
   }
 

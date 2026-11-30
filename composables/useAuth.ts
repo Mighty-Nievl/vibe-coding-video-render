@@ -42,6 +42,8 @@ export async function logout() {
   stopRealtime()
   try { await api('/api/logout', { method: 'POST' }) } catch { /* abaikan */ }
   clearState()
+  // clearState() hanya mereset data; status login harus dimatikan eksplisit.
+  authenticated.value = false
 }
 
 export function useAuth() {

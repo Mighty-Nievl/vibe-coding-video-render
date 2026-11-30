@@ -44,7 +44,12 @@ const SceneLayer: React.FC<{
   theme: Theme;
   first: boolean;
   last: boolean;
-}> = ({props, scene, theme, first, last}) => {
+}> = ({props, scene, theme: baseTheme, first, last}) => {
+  const theme: Theme = {
+    ...baseTheme,
+    ...(scene.setting?.top ? {bgColor: scene.setting.top} : {}),
+    ...(scene.setting?.bottom ? {groundColor: scene.setting.bottom} : {}),
+  };
   const frame = useCurrentFrame();
   const {fps, durationInFrames} = useVideoConfig();
   const t = frame / fps;

@@ -1,5 +1,7 @@
 import type {
   CharacterTraits,
+  PropTraits,
+  SettingTraits,
   UniversalCenterPropType,
   UniversalLeftAction,
   UniversalLeftAvatar,
@@ -21,9 +23,11 @@ UniversalScene = {id:string, durationInFrames:number, narration:string, badgeTex
 leftActor?:{avatar:'elder'|'person'|'fox'|'turtle'|'robot'|'neighbor'|'boss'|'none', action:'idle'|'working'|'pointing'|'sad'|'laughing'|'cheering', speech?:string, character?:CharacterTraits},
 rightActor?:{avatar:'neighbor'|'person'|'turtle'|'boss'|'fox'|'robot'|'elder'|'none', action:'idle'|'laughing'|'cheering'|'working'|'pointing'|'sad', speech?:string, character?:CharacterTraits},
 CharacterTraits={name:string, body:'round'|'slim'|'tall'|'small'|'wide', ears:'pointed'|'long'|'round'|'none', tail:'long'|'short'|'none', horn:boolean, coat:'#rrggbb', accent:'#rrggbb', marking:'spots'|'stripes'|'none'},
-centerProp?:{type:'none'|'plant_stage_1'|'plant_stage_2'|'plant_stage_3'|'chart_up'|'trophy'|'custom_image', imageUrl?:string, label?:string},
-referenceMediaUrl?:string}.
-Aturan: 3-6 scene; narration HANYA teks yang dibicarakan pengisi suara — buang catatan produksi seperti "Visual:", "Audio (VO)", "Teks di layar:", heading dan nomor bagian; untuk hewan/makhluk apa pun (kancil, rusa, burung, naga, dll.) isi 'character' dengan trait sesuai deskripsi dan set avatar='none' — karakter tidak dibatasi daftar tetap; centerProp.label boleh teks bebas; speech HANYA jika narration berisi seruan seperti wah/haha/yeay, jika tidak jangan isi; durationInFrames proporsional dengan jumlah kata dikali 30 fps. Jangan memasukkan URL atau Markdown.`
+centerProp?:{type:'none'|'plant_stage_1'|'plant_stage_2'|'plant_stage_3'|'chart_up'|'trophy'|'custom_image', imageUrl?:string, label?:string, traits?:PropTraits},
+setting?:SettingTraits, basis?:string, referenceMediaUrl?:string}.
+PropTraits={kind:string, name:string, shape:'round'|'tall'|'wide'|'flat'|'triangle', color:'#rrggbb', accent:'#rrggbb', size:'small'|'medium'|'large', bars:[{label:string,value:number}]},
+SettingTraits={kind:string, top:'#rrggbb', bottom:'#rrggbb'}.
+Aturan: 3-6 scene; narration HANYA teks yang dibicarakan pengisi suara — buang catatan produksi seperti "Visual:", "Audio (VO)", "Teks di layar:", heading dan nomor bagian; untuk hewan/makhluk apa pun (kancil, rusa, burung, naga, dll.) isi 'character' dengan trait sesuai deskripsi dan set avatar='none' — karakter tidak dibatasi daftar tetap; centerProp.label boleh teks bebas; untuk benda/gunung/senjata/bangunan isi 'centerProp.traits' (bukan daftar tetap) dan 'setting' untuk latar; untuk foto produk nyata pakai 'centerProp.type:'custom_image'' dengan 'imageUrl' persis salah satu key aset yang diberikan; untuk pertanyaan 'mana yang terbaik' isi 'bars' pada traits dengan label & nilai serta 'basis' berisi kriteria — nyatakan pendapat jika tanpa data, jangan mengarang fakta; speech HANYA jika narration berisi seruan seperti wah/haha/yeay, jika tidak jangan isi; durationInFrames proporsional dengan jumlah kata dikali 30 fps. Jangan memasukkan URL Markdown selain key aset.`
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
@@ -79,6 +83,46 @@ export function characterOf(value: unknown): CharacterTraits | undefined {
     marking: pick(v.marking, ['spots', 'stripes', 'none'] as const, 'none'),
   }
   return traits.name || traits.coat || traits.ears !== 'round' || traits.horn ? traits : undefined
+}
+
+export function propTraitsOf(value: unknown): PropTraits | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const v = value as Record<string, unknown>
+  const hex = (input: unknown) => {
+    const color = String(input || '')
+    return /^#[0-9a-f]{6}$/i.test(color) ? color : ''
+  }
+  const bars = Array.isArray(v.bars) ? v.bars.slice(0, 6).map((bar: any) => ({
+    label: String(bar?.label || '').trim().slice(0, 18),
+    value: Math.max(0, Math.min(100, Number(bar?.value) || 0)),
+  })).filter((bar: any) => bar.label) : []
+  const traits: PropTraits = {
+    kind: String(v.kind || '').trim().slice(0, 24),
+    name: String(v.name || '').trim().slice(0, 24),
+    shape: (['round', 'tall', 'wide', 'flat', 'triangle'] as const).includes(v.shape as any)
+      ? v.shape as PropTraits['shape'] : 'round',
+    color: hex(v.color),
+    accent: hex(v.accent),
+    size: (['small', 'medium', 'large'] as const).includes(v.size as any)
+      ? v.size as PropTraits['size'] : 'medium',
+    ...(bars.length ? {bars} : {}),
+  }
+  return traits.name || traits.kind || traits.color || bars.length ? traits : undefined
+}
+
+export function settingOf(value: unknown): SettingTraits | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const v = value as Record<string, unknown>
+  const hex = (input: unknown) => {
+    const color = String(input || '')
+    return /^#[0-9a-f]{6}$/i.test(color) ? color : ''
+  }
+  const setting: SettingTraits = {
+    kind: String(v.kind || '').trim().slice(0, 24),
+    top: hex(v.top),
+    bottom: hex(v.bottom),
+  }
+  return setting.kind || setting.top || setting.bottom ? setting : undefined
 }
 
 /** Durasi minimum agar TTS tidak dipaksa mempercepat ucapan di luar batas wajar. */
@@ -220,6 +264,9 @@ function sanitize(raw: unknown, naskah: string, durationSec: number): UniversalS
     const speech = shortSpeech(narration)
     const leftCharacter = characterOf(item?.leftActor?.character)
     const rightCharacter = characterOf(item?.rightActor?.character)
+    const propTraits = propTraitsOf(item?.centerProp?.traits)
+    const setting = settingOf(item?.setting)
+    const basis = String(item?.basis || '').trim().slice(0, 200)
     return {
       id: String(item?.id || `scene-${i}`),
       durationInFrames: frames[i] ?? Math.max(1, Math.round(durationSec * FPS)),
@@ -248,7 +295,10 @@ function sanitize(raw: unknown, naskah: string, durationSec: number): UniversalS
         type: centerType as UniversalCenterPropType,
         ...(imageUrl ? {imageUrl} : {}),
         ...(item?.centerProp?.label ? {label: String(item.centerProp.label).slice(0, 60)} : {}),
+        ...(propTraits ? {traits: propTraits} : {}),
       },
+      ...(setting ? {setting} : {}),
+      ...(basis ? {basis} : {}),
       ...(referenceMediaUrl ? {referenceMediaUrl} : {}),
     }
   })
@@ -269,10 +319,13 @@ export type LlmConfig = {url?: string; key?: string; model?: string}
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
 
-function messagesFor(style: string, durationSec: number, naskah: string) {
+function messagesFor(style: string, durationSec: number, naskah: string, assetKeys: string[] = []) {
+  const aset = assetKeys.length
+    ? `\nAset yang tersedia (boleh dipakai sebagai imageUrl): ${assetKeys.join(', ')}`
+    : ''
   return [
     {role: 'system', content: SYSTEM},
-    {role: 'user', content: `Gaya: ${style}. Durasi: ${durationSec} detik.\nNaskah:\n${naskah}`},
+    {role: 'user', content: `Gaya: ${style}. Durasi: ${durationSec} detik.\nNaskah:\n${naskah}${aset}`},
   ]
 }
 
@@ -330,6 +383,7 @@ async function callCustomProvider(
   style: string,
   durationSec: number,
   config: ReturnType<typeof resolveLlmConfig>,
+  assetKeys: string[] = [],
 ): Promise<UniversalScene[]> {
   let url = config.url.replace(/\/$/, '')
   if (url.endsWith('/v1')) url += '/chat/completions'
@@ -348,7 +402,7 @@ async function callCustomProvider(
     // Payload standar: tanpa response_format agar open-weight/custom server tidak menolak.
     body: JSON.stringify({
       model: config.model,
-      messages: messagesFor(style, durationSec, naskah),
+      messages: messagesFor(style, durationSec, naskah, assetKeys),
       temperature: 0.3,
       max_tokens: config.maxTokens,
     }),
@@ -367,10 +421,11 @@ export async function parseScriptToScenes(
   override?: LlmConfig,
   runtimeEnv?: Record<string, any>,
   stored?: StoredLlmConfig | null,
+  assetKeys: string[] = [],
 ): Promise<UniversalScene[]> {
   const config = resolveLlmConfig(override, runtimeEnv, stored)
   if (!config.url) return heuristicScenes(naskah, durationSec)
-  try { return await callCustomProvider(naskah, style, durationSec, config) }
+  try { return await callCustomProvider(naskah, style, durationSec, config, assetKeys) }
   catch (e: any) {
     console.warn('[script-parser] LLM gagal, pakai heuristic:', e.message)
     return heuristicScenes(naskah, durationSec)

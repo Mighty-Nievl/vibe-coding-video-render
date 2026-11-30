@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {
   captionOf, cleanNarration, estimateSeconds, extractJsonObject,
-  parseScriptToScenes, rescaleScenes, resolveLlmConfig,
+  parseScriptToScenes, propTraitsOf, rescaleScenes, resolveLlmConfig, settingOf,
 } from '../server/utils/script-parser'
 
 afterEach(() => {
@@ -24,6 +24,27 @@ describe('extractJsonObject', () => {
 
   it('mengembalikan {} bila tidak ada objek', () => {
     expect(extractJsonObject('tidak ada json di sini')).toBe('{}')
+  })
+})
+
+describe('prop & latar dinamis dari LLM', () => {
+  it('menerima prop bebas, bars berlabel, dan latar', () => {
+    const prop = propTraitsOf({
+      kind: 'gunung', name: 'Tangkuban Perahu', shape: 'triangle',
+      color: '#8b6f47', bars: [{label: 'A', value: 70}, {label: 'B', value: 40}],
+    })
+    expect(prop?.name).toBe('Tangkuban Perahu')
+    expect(prop?.shape).toBe('triangle')
+    expect(prop?.bars?.[0]).toEqual({label: 'A', value: 70})
+    expect(settingOf({kind: 'hutan', top: '#fdf1e3', bottom: '#b8dc8c'})).toEqual({
+      kind: 'hutan', top: '#fdf1e3', bottom: '#b8dc8c',
+    })
+  })
+
+  it('menolak warna dan nilai bars yang tidak valid', () => {
+    const prop = propTraitsOf({name: 'HP', color: 'red', bars: [{label: 'X', value: 999}]})
+    expect(prop?.color).toBe('')
+    expect(prop?.bars?.[0]?.value).toBe(100)
   })
 })
 

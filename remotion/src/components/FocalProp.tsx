@@ -1,7 +1,7 @@
 import React from 'react';
 import {Img, staticFile} from 'remotion';
 import {CENTER_PROP_X, GROUND_Y} from '../../constants/layout';
-import type {UniversalScene} from '../../types/scene';
+import type {PropTraits, UniversalScene} from '../../types/scene';
 
 type CenterProp = UniversalScene['centerProp'];
 
@@ -78,24 +78,75 @@ const Trophy: React.FC = () => (
   </g>
 );
 
+/** Objek bebas dari LLM — tidak ada daftar prop hardcoded. */
+const DynamicProp: React.FC<{traits: PropTraits}> = ({traits}) => {
+  const valid = (value?: string) => /^#[0-9a-f]{6}$/i.test(value || '') ? value! : '';
+  const color = valid(traits.color) || SEED;
+  const accent = valid(traits.accent) || LEAF;
+  const scale = traits.size === 'large' ? 1.25 : traits.size === 'small' ? 0.8 : 1;
+
+  if (traits.bars?.length) {
+    const bars = traits.bars.slice(0, 6);
+    const max = Math.max(1, ...bars.map((bar) => bar.value));
+    const step = 92;
+    const left = -((bars.length - 1) * step) / 2;
+    return (
+      <g>
+        {bars.map((bar, i) => {
+          const height = Math.max(8, (bar.value / max) * 180);
+          const x = left + i * step;
+          return (
+            <g key={i}>
+              <rect x={x - 30} y={-height + 20} width={60} height={height} rx={9} fill={i === bars.length - 1 ? color : accent} stroke={INK} strokeWidth={5} />
+              <text x={x} y={-height} textAnchor="middle" fill={INK} fontSize={22} fontWeight={800}>{bar.value}</text>
+              <text x={x} y={44} textAnchor="middle" fill={INK} fontSize={19} fontWeight={700}>{bar.label}</text>
+            </g>
+          );
+        })}
+      </g>
+    );
+  }
+
+  const shape = traits.shape || 'round';
+  return (
+    <g transform={`scale(${scale})`}>
+      {shape === 'triangle' ? (
+        <path d="M-120 100 L0 -130 L120 100 Z" fill={color} stroke={INK} strokeWidth={7} />
+      ) : shape === 'tall' ? (
+        <rect x={-58} y={-180} width={116} height={280} rx={14} fill={color} stroke={INK} strokeWidth={7} />
+      ) : shape === 'wide' ? (
+        <rect x={-130} y={-60} width={260} height={150} rx={18} fill={color} stroke={INK} strokeWidth={7} />
+      ) : shape === 'flat' ? (
+        <ellipse cx={0} cy={20} rx={130} ry={56} fill={color} stroke={INK} strokeWidth={7} />
+      ) : (
+        <circle cx={0} cy={-40} r={100} fill={color} stroke={INK} strokeWidth={7} />
+      )}
+      {traits.name ? (
+        <text x={0} y={-150} textAnchor="middle" fill={INK} fontSize={26} fontWeight={800}>{traits.name}</text>
+      ) : null}
+    </g>
+  );
+};
+
 export const FocalProp: React.FC<FocalPropProps> = ({
   centerProp,
   x = CENTER_PROP_X,
   y = GROUND_Y + 180,
   label,
 }) => {
-  if (!centerProp || centerProp.type === 'none') return null;
+  if (!centerProp || (centerProp.type === 'none' && !centerProp.traits)) return null;
 
   const caption = label ?? centerProp.label;
 
   return (
     <div style={{position: 'absolute', left: x - 140, top: y - 260, width: 280, height: 500}}>
       <svg width={280} height={500} viewBox="-140 -260 280 500">
-        {centerProp.type === 'plant_stage_1' ? <PlantStages stage={1} /> : null}
-        {centerProp.type === 'plant_stage_2' ? <PlantStages stage={2} /> : null}
-        {centerProp.type === 'plant_stage_3' ? <PlantStages stage={3} /> : null}
-        {centerProp.type === 'chart_up' ? <ChartUp /> : null}
-        {centerProp.type === 'trophy' ? <Trophy /> : null}
+        {centerProp.traits ? <DynamicProp traits={centerProp.traits} /> : null}
+        {!centerProp.traits && centerProp.type === 'plant_stage_1' ? <PlantStages stage={1} /> : null}
+        {!centerProp.traits && centerProp.type === 'plant_stage_2' ? <PlantStages stage={2} /> : null}
+        {!centerProp.traits && centerProp.type === 'plant_stage_3' ? <PlantStages stage={3} /> : null}
+        {!centerProp.traits && centerProp.type === 'chart_up' ? <ChartUp /> : null}
+        {!centerProp.traits && centerProp.type === 'trophy' ? <Trophy /> : null}
         {centerProp.type === 'custom_image' && centerProp.imageUrl ? (
           <Img
             src={centerProp.imageUrl.startsWith('http') ? centerProp.imageUrl : staticFile(centerProp.imageUrl)}

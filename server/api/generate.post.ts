@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
     : undefined
   let scenes = manualScenes
     || await parseScriptToScenes(
-      naskah, options.style, options.duration, llmConfig, envOf(event), await readSettings(event),
+      naskah, options.style, options.duration, llmConfig, envOf(event), await readSettings(event), assets,
     )
 
   // Durasi pengguna boleh lebih panjang, tapi jangan lebih pendek dari ucapan (TTS dipaksa 2x).

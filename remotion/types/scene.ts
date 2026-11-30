@@ -56,6 +56,23 @@ export type CharacterTraits = {
   marking?: 'spots' | 'stripes' | 'none';
 };
 
+/** Objek/latar bebas dari LLM — renderer generik, tanpa daftar prop hardcoded. */
+export type PropTraits = {
+  kind?: string;
+  name?: string;
+  shape?: 'round' | 'tall' | 'wide' | 'flat' | 'triangle';
+  color?: string;
+  accent?: string;
+  size?: 'small' | 'medium' | 'large';
+  bars?: {label: string; value: number}[];
+};
+
+export type SettingTraits = {
+  kind?: string;
+  top?: string;
+  bottom?: string;
+};
+
 /** Kontrak cerita umum: tidak terikat pada cerita bambu/kucing. */
 export type UniversalScene = {
   id: string;
@@ -80,6 +97,10 @@ export type UniversalScene = {
     type: UniversalCenterPropType;
     imageUrl?: string;
     label?: string;
+    traits?: PropTraits;
   };
+  setting?: SettingTraits;
+  /** Kriteria/dasar penjelasan, terutama untuk pertanyaan "mana yang terbaik". */
+  basis?: string;
   referenceMediaUrl?: string;
 };

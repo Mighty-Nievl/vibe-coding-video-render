@@ -19,6 +19,8 @@ type BaseScene = {
   leftActor?: UniversalScene['leftActor'];
   rightActor?: UniversalScene['rightActor'];
   centerProp?: UniversalScene['centerProp'];
+  setting?: UniversalScene['setting'];
+  basis?: string;
   referenceMediaUrl?: string;
   legacyLeftAction?: LeftActorAction;
   legacyRightActor?: RightActor;
@@ -87,6 +89,8 @@ export function resolveScenes(props: VideoProps): UniversalScene[] {
         leftActor: s?.leftActor,
         rightActor: s?.rightActor,
         centerProp: s?.centerProp,
+        setting: s?.setting,
+        basis: s?.basis,
         referenceMediaUrl: s?.referenceMediaUrl,
         legacyLeftAction: s?.leftActorAction,
         legacyRightActor: s?.rightActorLegacy ?? s?.rightActor,
@@ -114,6 +118,8 @@ export function resolveScenes(props: VideoProps): UniversalScene[] {
     leftActor: scene.leftActor ?? actionFromLegacy(scene.legacyLeftAction),
     rightActor: scene.rightActor ?? rightFromLegacy(scene.legacyRightActor),
     centerProp: scene.centerProp ?? centerFromState(scene.legacyCenterState),
+    setting: scene.setting,
+    basis: scene.basis,
     referenceMediaUrl: scene.referenceMediaUrl,
   }));
 }

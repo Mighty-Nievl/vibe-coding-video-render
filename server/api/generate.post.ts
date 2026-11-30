@@ -1,6 +1,6 @@
 import { envOf, rateLimit, upsertJobIndex, write } from '../utils/store'
 import { triggerRender } from '../utils/renderer'
-import { parseScriptToScenes, type LlmConfig } from '../utils/script-parser'
+import { estimateSeconds, parseScriptToScenes, rescaleScenes, type LlmConfig } from '../utils/script-parser'
 import { readSettings } from '../utils/settings'
 
 const ASPECTS = ['16:9', '9:16', '1:1', '4:5']
@@ -44,10 +44,17 @@ export default defineEventHandler(async (event) => {
       ...(body.llmConfig.model ? {model: String(body.llmConfig.model).slice(0, 200)} : {}),
     }
     : undefined
-  const scenes = manualScenes
+  let scenes = manualScenes
     || await parseScriptToScenes(
       naskah, options.style, options.duration, llmConfig, envOf(event), await readSettings(event),
     )
+
+  // Durasi pengguna boleh lebih panjang, tapi jangan lebih pendek dari ucapan (TTS dipaksa 2x).
+  const needed = estimateSeconds(scenes)
+  if (needed > options.duration) {
+    options.duration = Math.min(300, needed)
+    scenes = rescaleScenes(scenes, options.duration)
+  }
 
   const requestId = `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   const dispatchedAt = new Date()

@@ -21,10 +21,54 @@ leftActor?:{avatar:'elder'|'person'|'fox'|'turtle'|'robot'|'neighbor'|'boss'|'no
 rightActor?:{avatar:'neighbor'|'person'|'turtle'|'boss'|'fox'|'robot'|'elder'|'none', action:'idle'|'laughing'|'cheering'|'working'|'pointing'|'sad', speech?:string},
 centerProp?:{type:'none'|'plant_stage_1'|'plant_stage_2'|'plant_stage_3'|'chart_up'|'trophy'|'custom_image', imageUrl?:string, label?:string},
 referenceMediaUrl?:string}.
-Aturan: 3-6 scene; narration diambil persis dari potongan naskah; pilih avatar/action/centerProp.type paling relevan; speech maksimal 2 kata dan hanya untuk seruan/ekspresi; durationInFrames proporsional dengan jumlah kata dikali 30 fps.`
+Aturan: 3-6 scene; narration HANYA teks yang dibicarakan pengisi suara — buang catatan produksi seperti "Visual:", "Audio (VO)", "Teks di layar:", heading dan nomor bagian; pilih avatar/action/centerProp.type paling relevan; speech maksimal 2 kata dan hanya untuk seruan/ekspresi; durationInFrames proporsional dengan jumlah kata dikali 30 fps. Jangan memasukkan URL atau Markdown.`
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
+}
+
+/** Ambil hanya teks yang dibicarakan dari naskah produksi yang mengandung catatan Visual/Audio. */
+export function cleanNarration(raw: unknown): string {
+  let text = String(raw || '').replace(/\r/g, '')
+  const voBlocks = [...text.matchAll(/Audio\s*\(?[^)]*\)?\s*:\s*([\s\S]*?)(?=\n\s*\d+\.|\n\s*\(Visual\b|$)/gi)]
+    .map((m) => m[1] || '')
+  const spoken = voBlocks.flatMap((block) =>
+    [...block.matchAll(/"([^"]{8,})"/g)].map((m) => m[1]),
+  )
+  if (spoken.length) text = spoken.join(' ')
+  const lines = text.split('\n')
+    .map((line) => line.trim())
+    .filter((line) =>
+      line
+      && !/^\s*(?:[-*]?\s*)?(?:visual|audio|teks di layar|format|gaya bahasa|catatan|note|scene|adegan|hook|intro|outro|cta)\s*[:(\[]/i.test(line)
+      && !/^\d+\.\s+/.test(line)
+      && !/^[A-Z][A-Z\s/&]{4,}$/.test(line),
+    )
+  return lines.join(' ').replace(/\s+/g, ' ').trim()
+}
+
+/** Teks subtitle pendek; narration tetap utuh untuk TTS. */
+export function captionOf(text: string, max = 60): string {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  if (clean.length <= max) return clean
+  const cut = clean.slice(0, max - 1)
+  const stop = Math.max(cut.lastIndexOf(' '), Math.floor(max * 0.6))
+  return `${clean.slice(0, stop).trimEnd()}…`
+}
+
+/** Durasi minimum agar TTS tidak dipaksa mempercepat ucapan di luar batas wajar. */
+export function estimateSeconds(scenes: {narration: string}[], perWord = 0.35): number {
+  const words = scenes.reduce((total, scene) =>
+    total + cleanNarration(scene.narration).split(/\s+/).filter(Boolean).length, 0)
+  return Math.max(5, Math.min(300, Math.ceil(words * perWord) + 1))
+}
+
+/** Skalakan ulang frame agar total tetap pas dengan durasi baru. */
+export function rescaleScenes<T extends {durationInFrames: number}>(scenes: T[], seconds: number): T[] {
+  return proportionalFrames(
+    scenes.map((scene) => Math.max(1, Number(scene.durationInFrames) || 1)),
+    Math.max(1, seconds),
+  ).map((frames, i) => ({...scenes[i], durationInFrames: frames})) as T[]
 }
 
 function proportionalFrames(weights: number[], durationSec: number): number[] {
@@ -78,7 +122,7 @@ function shortSpeech(text: string): string | undefined {
 
 /** Fallback tanpa API key: pecah per kalimat, 3-6 scene, tetap frame-akurat. */
 export function heuristicScenes(naskah: string, durationSec: number): UniversalScene[] {
-  const sentences = String(naskah || '')
+  const sentences = cleanNarration(naskah)
     .split(/(?<=[.!?])\s+/)
     .map(s => s.trim())
     .filter(Boolean)
@@ -100,6 +144,7 @@ export function heuristicScenes(naskah: string, durationSec: number): UniversalS
       id: `scene-${i}`,
       durationInFrames: frames[i] ?? Math.max(1, Math.round(durationSec * FPS)),
       narration,
+      captionText: captionOf(narration),
       badgeText: i === 0 ? 'MULAI' : undefined,
       leftActor: {
         avatar: (LEFT_AVATARS.includes(detectAvatar(narration, false))
@@ -126,7 +171,7 @@ function sanitize(raw: unknown, naskah: string, durationSec: number): UniversalS
   if (scenes.length < 3) return heuristicScenes(naskah, durationSec)
 
   const frames = proportionalFrames(
-    scenes.map((s: any) => Math.max(1, String(s.narration || s.text || '').split(/\s+/).length)),
+    scenes.map((s: any) => Math.max(1, cleanNarration(s.narration || s.text || '').split(/\s+/).length)),
     durationSec,
   )
 
@@ -148,7 +193,8 @@ function sanitize(raw: unknown, naskah: string, durationSec: number): UniversalS
     return {
       id: String(item?.id || `scene-${i}`),
       durationInFrames: frames[i] ?? Math.max(1, Math.round(durationSec * FPS)),
-      narration: String(item?.narration || item?.text || '').trim() || `Bagian ${i + 1}`,
+      narration: cleanNarration(item?.narration || item?.text || '') || `Bagian ${i + 1}`,
+      captionText: captionOf(cleanNarration(item?.narration || item?.text || '')),
       badgeText: item?.badgeText ? String(item.badgeText).slice(0, 40) : undefined,
       leftActor: item?.leftActor
         ? {

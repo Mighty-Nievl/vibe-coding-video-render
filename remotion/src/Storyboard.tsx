@@ -59,7 +59,7 @@ export const Storyboard: React.FC<VideoProps> = (props) => {
                 >
                   <Scene
                     title={props.title}
-                    text={scene.narration}
+                    text={scene.captionText || scene.narration}
                     duration={scene.durationInFrames / FPS}
                     style={props.style}
                   />

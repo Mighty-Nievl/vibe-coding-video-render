@@ -13,6 +13,7 @@ export const SCENE_PADDING_FRAMES = 12;
 type BaseScene = {
   id?: string;
   narration: string;
+  captionText?: string;
   durationInFrames: number;
   badgeText?: string;
   leftActor?: UniversalScene['leftActor'];
@@ -80,6 +81,7 @@ export function resolveScenes(props: VideoProps): UniversalScene[] {
       return {
         id: s?.id ? String(s.id) : `scene-${i}`,
         narration,
+        captionText: s?.captionText,
         durationInFrames: frames,
         badgeText: s?.badgeText,
         leftActor: s?.leftActor,
@@ -107,6 +109,7 @@ export function resolveScenes(props: VideoProps): UniversalScene[] {
     id: scene.id || `scene-${i}`,
     durationInFrames: Math.max(1, Math.round(scene.durationInFrames)),
     narration: scene.narration,
+    captionText: scene.captionText,
     badgeText: scene.badgeText,
     leftActor: scene.leftActor ?? actionFromLegacy(scene.legacyLeftAction),
     rightActor: scene.rightActor ?? rightFromLegacy(scene.legacyRightActor),

@@ -1,5 +1,8 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
-import {extractJsonObject, parseScriptToScenes, resolveLlmConfig} from '../server/utils/script-parser'
+import {
+  captionOf, cleanNarration, estimateSeconds, extractJsonObject,
+  parseScriptToScenes, rescaleScenes, resolveLlmConfig,
+} from '../server/utils/script-parser'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -79,6 +82,39 @@ describe('resolveLlmConfig', () => {
       {key: 'saved-key'},
     )
     expect(fallbackKey.key).toBe('saved-key')
+  })
+})
+
+describe('naskah produksi & pacing', () => {
+  it('membuang catatan Visual/Audio dan mengambil ucapan', () => {
+    const raw = 'HOOK\n(Visual: Close-up ke kamera dengan ekspresi antusias.)\n'
+      + 'Audio (VO/Talking Head):\n"Sekarang bikin aplikasi tanpa hafal sintaks."\n'
+      + '2. PENJELASAN INTI\nAudio (VO): "Simpelnya gini, kamu jadi sutradara."'
+    const clean = cleanNarration(raw)
+    expect(clean).toContain('Sekarang bikin aplikasi')
+    expect(clean).toContain('Simpelnya gini')
+    expect(clean).not.toContain('Visual:')
+    expect(clean).not.toContain('HOOK')
+    expect(clean).not.toContain('PENJELASAN')
+  })
+
+  it('membatasi subtitle tanpa memotong narration', () => {
+    const long = 'Ini adalah kalimat narasi yang sangat panjang dan terus berlanjut sampai melewati batas layar.'
+    const caption = captionOf(long, 60)
+    expect(caption.length).toBeLessThanOrEqual(60)
+    expect(caption.endsWith('…')).toBe(true)
+  })
+
+  it('estimasi durasi dan rescale frame tetap pas', () => {
+    const scenes = [
+      {id: 'a', narration: 'satu', durationInFrames: 30},
+      {id: 'b', narration: 'dua', durationInFrames: 60},
+    ]
+    const seconds = estimateSeconds(scenes)
+    expect(seconds).toBeGreaterThanOrEqual(5)
+    const scaled = rescaleScenes(scenes, 12)
+    expect(scaled.reduce((sum, s) => sum + s.durationInFrames, 0)).toBe(360)
+    expect(scaled[0]?.id).toBe('a')
   })
 })
 

@@ -142,7 +142,7 @@ const SceneLayer: React.FC<{
           boxSizing: 'border-box',
         }}
       >
-        {wrap(scene.narration, 30).map((line, i) => (
+        {wrap(scene.captionText || scene.narration, 30).map((line, i) => (
           <div key={i} style={{fontSize: 54, fontWeight: 800, lineHeight: 1.2}}>
             {line}
           </div>

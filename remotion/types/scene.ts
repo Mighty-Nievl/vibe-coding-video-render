@@ -49,6 +49,8 @@ export type UniversalScene = {
   id: string;
   durationInFrames: number;
   narration: string;
+  /** Versi pendek untuk subtitle; narration tetap utuh untuk voiceover. */
+  captionText?: string;
   badgeText?: string;
   leftActor?: {
     avatar: UniversalLeftAvatar;

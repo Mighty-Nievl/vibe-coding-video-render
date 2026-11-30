@@ -234,7 +234,8 @@ export function resolveLlmConfig(
   const url = String(override?.url || stored?.url || env.CUSTOM_LLM_URL || env.HF_SPACE_URL
     || (env.OPENROUTER_API_KEY ? OPENROUTER_URL : '') || '')
   const envKey = env.CUSTOM_LLM_KEY ?? env.HF_TOKEN ?? env.OPENROUTER_API_KEY ?? ''
-  const key = String(override?.key ?? (stored?.key || envKey))
+  // Key kosong dari form bukan berarti "hapus key", tapi "pakai yang tersimpan".
+  const key = String(override?.key || stored?.key || envKey)
   const legacyOpenRouter = !override?.url && !stored?.url && !env.CUSTOM_LLM_URL
     && !env.HF_SPACE_URL && Boolean(env.OPENROUTER_API_KEY)
   const model = String(override?.model || stored?.model || env.CUSTOM_LLM_MODEL || env.HF_MODEL

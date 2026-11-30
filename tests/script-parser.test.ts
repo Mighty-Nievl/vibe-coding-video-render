@@ -72,6 +72,13 @@ describe('resolveLlmConfig', () => {
       {enabled: false},
     )
     expect(off.url).toBe('')
+
+    const fallbackKey = resolveLlmConfig(
+      {url: 'https://saved.invalid/v1', key: ''},
+      {CUSTOM_LLM_KEY: 'env-key'},
+      {key: 'saved-key'},
+    )
+    expect(fallbackKey.key).toBe('saved-key')
   })
 })
 

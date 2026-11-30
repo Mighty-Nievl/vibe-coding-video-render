@@ -391,27 +391,45 @@ async function callCustomProvider(
   else if (!url.endsWith('/chat/completions')) url += '/v1/chat/completions'
 
   const isOpenRouter = url.startsWith(OPENROUTER_URL)
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      ...(config.key ? {authorization: `Bearer ${config.key}`} : {}),
-      ...(isOpenRouter
-        ? {'HTTP-Referer': 'https://video-dashboard-8q3.pages.dev', 'X-Title': 'Video Generator'}
-        : {}),
-    },
-    // Payload standar: tanpa response_format agar open-weight/custom server tidak menolak.
-    body: JSON.stringify({
-      model: config.model,
-      messages: messagesFor(style, durationSec, naskah, assetKeys),
-      temperature: 0.3,
-      max_tokens: config.maxTokens,
-    }),
-    signal: AbortSignal.timeout(config.timeout),
-  })
-  if (!res.ok) throw new Error(`LLM ${res.status}`)
-  const parsed = JSON.parse(extractJsonObject(contentOf(await res.json())))
-  return sanitize(parsed?.scenes, naskah, durationSec)
+  const ask = async (messages: any[], temperature: number) => {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(config.key ? {authorization: `Bearer ${config.key}`} : {}),
+        ...(isOpenRouter
+          ? {'HTTP-Referer': 'https://video-dashboard-8q3.pages.dev', 'X-Title': 'Video Generator'}
+          : {}),
+      },
+      // Payload standar: tanpa response_format agar open-weight/custom server tidak menolak.
+      body: JSON.stringify({
+        model: config.model,
+        messages,
+        temperature,
+        max_tokens: config.maxTokens,
+      }),
+      signal: AbortSignal.timeout(config.timeout),
+    })
+    if (!res.ok) throw new Error(`LLM ${res.status}`)
+    return contentOf(await res.json())
+  }
+
+  const first = await ask(messagesFor(style, durationSec, naskah, assetKeys), 0.3)
+  const scenes = sanitize(JSON.parse(extractJsonObject(first))?.scenes, naskah, durationSec)
+  // LLM kadang mengabaikan visual pendukung. Minta sekali lagi secara generik sebelum fallback.
+  const hasVisual = scenes.some((scene) => scene.setting || scene.centerProp?.traits || scene.centerProp?.imageUrl)
+  if (hasVisual) return scenes
+  try {
+    const retry = await ask([
+      ...messagesFor(style, durationSec, naskah, assetKeys),
+      {role: 'assistant', content: first},
+      {role: 'user', content: 'Lengkapi setting dan centerProp.traits pada SETIAP scene mengikuti contoh di instruksi sistem. Isi sesuai isi narration scene itu masing-masing. Jangan ubah narration, id, atau jumlah scene. Kembalikan HANYA JSON lengkap.'},
+    ], 0.2)
+    return sanitize(JSON.parse(extractJsonObject(retry))?.scenes, naskah, durationSec)
+  } catch (e: any) {
+    console.warn('[script-parser] retry visual gagal:', e.message)
+    return scenes
+  }
 }
 
 /** Custom provider -> heuristic. Generate tidak pernah gagal karena LLM. */

@@ -414,22 +414,45 @@ async function callCustomProvider(
     return contentOf(await res.json())
   }
 
-  const first = await ask(messagesFor(style, durationSec, naskah, assetKeys), 0.3)
-  const scenes = sanitize(JSON.parse(extractJsonObject(first))?.scenes, naskah, durationSec)
+  const baseMessages = messagesFor(style, durationSec, naskah, assetKeys)
+  const first = await ask(baseMessages, 0.3)
+  let last = first
+  let scenes = sanitize(JSON.parse(extractJsonObject(first))?.scenes, naskah, durationSec)
+
   // LLM kadang mengabaikan visual pendukung. Minta sekali lagi secara generik sebelum fallback.
   const hasVisual = scenes.some((scene) => scene.setting || scene.centerProp?.traits || scene.centerProp?.imageUrl)
-  if (hasVisual) return scenes
-  try {
-    const retry = await ask([
-      ...messagesFor(style, durationSec, naskah, assetKeys),
-      {role: 'assistant', content: first},
-      {role: 'user', content: 'Lengkapi setting dan centerProp.traits pada SETIAP scene mengikuti contoh di instruksi sistem. Isi sesuai isi narration scene itu masing-masing. Jangan ubah narration, id, atau jumlah scene. Kembalikan HANYA JSON lengkap.'},
-    ], 0.2)
-    return sanitize(JSON.parse(extractJsonObject(retry))?.scenes, naskah, durationSec)
-  } catch (e: any) {
-    console.warn('[script-parser] retry visual gagal:', e.message)
-    return scenes
+  if (!hasVisual) {
+    try {
+      last = await ask([
+        ...baseMessages,
+        {role: 'assistant', content: first},
+        {role: 'user', content: 'Lengkapi setting dan centerProp.traits pada SETIAP scene mengikuti contoh di instruksi sistem. Isi sesuai isi narration scene itu masing-masing. Jangan ubah narration, id, atau jumlah scene. Kembalikan HANYA JSON lengkap.'},
+      ], 0.2)
+      scenes = sanitize(JSON.parse(extractJsonObject(last))?.scenes, naskah, durationSec)
+    } catch (e: any) {
+      console.warn('[script-parser] retry visual gagal:', e.message)
+      return scenes
+    }
   }
+
+  // Pertanyaan perbandingan butuh dasar & angka, bukan bar nol atau kriteria tanpa penjelasan.
+  if (/terbaik|banding|mana yang|vs\b/i.test(naskah)) {
+    const weak = scenes.some((scene) => !scene.basis
+      || !(scene.centerProp?.traits?.bars || []).some((bar) => bar.value > 0))
+    if (weak) {
+      try {
+        const retry = await ask([
+          ...baseMessages,
+          {role: 'assistant', content: last},
+          {role: 'user', content: 'Untuk pertanyaan perbandingan, isi basis pada SETIAP scene dengan kriteria/justifikasi singkat dan beri setiap bars.value angka 1-100 sebagai estimasi pendapat (bukan fakta). Jangan ubah narration, id, atau jumlah scene. Kembalikan HANYA JSON lengkap.'},
+        ], 0.2)
+        scenes = sanitize(JSON.parse(extractJsonObject(retry))?.scenes, naskah, durationSec)
+      } catch (e: any) {
+        console.warn('[script-parser] retry perbandingan gagal:', e.message)
+      }
+    }
+  }
+  return scenes
 }
 
 /** Custom provider -> heuristic. Generate tidak pernah gagal karena LLM. */

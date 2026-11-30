@@ -5,6 +5,7 @@ import {
   RIGHT_ACTOR_SHOULDER,
   SPEECH_BUBBLE_OFFSET_Y,
 } from '../../constants/layout';
+import type {CharacterTraits} from '../../types/scene';
 import type {Theme} from '../themes/registry';
 
 export type UniversalActorAvatar =
@@ -16,6 +17,7 @@ export type UniversalActorProps = {
   avatar: UniversalActorAvatar;
   action: UniversalActorAction;
   speech?: string;
+  character?: CharacterTraits;
   x: number;
   y: number;
   flipX: boolean;
@@ -98,10 +100,62 @@ function Skin({avatar, theme}: {avatar: UniversalActorAvatar; theme: Theme}) {
   }
 }
 
+/** Gambar makhluk apa pun dari trait LLM — tidak ada daftar karakter hardcoded. */
+const Creature: React.FC<{traits: CharacterTraits; theme: Theme; coat: string}> = ({traits, theme, coat}) => {
+  const accent = /^#[0-9a-f]{6}$/i.test(traits.accent || '') ? traits.accent! : theme.accentColor;
+  const ears = traits.ears || 'round';
+  return (
+    <g>
+      {ears === 'pointed' ? (
+        <>
+          <path d="M-50 -150 L-40 -206 L-6 -166 Z" fill={coat} stroke={INK} strokeWidth={6} />
+          <path d="M50 -150 L40 -206 L6 -166 Z" fill={coat} stroke={INK} strokeWidth={6} />
+        </>
+      ) : null}
+      {ears === 'long' ? (
+        <>
+          <ellipse cx={-52} cy={-168} rx={18} ry={54} fill={coat} stroke={INK} strokeWidth={6} transform="rotate(-22 -52 -168)" />
+          <ellipse cx={52} cy={-168} rx={18} ry={54} fill={coat} stroke={INK} strokeWidth={6} transform="rotate(22 52 -168)" />
+        </>
+      ) : null}
+      {ears === 'round' ? (
+        <>
+          <circle cx={-50} cy={-158} r={24} fill={coat} stroke={INK} strokeWidth={6} />
+          <circle cx={50} cy={-158} r={24} fill={coat} stroke={INK} strokeWidth={6} />
+        </>
+      ) : null}
+      {traits.horn ? (
+        <g stroke={accent} strokeWidth={7} strokeLinecap="round" fill="none">
+          <path d="M-18 -166 L-30 -206 M-30 -206 L-46 -216" />
+          <path d="M18 -166 L30 -206 M30 -206 L46 -216" />
+        </g>
+      ) : null}
+      {traits.tail === 'long' ? (
+        <path d="M64 72 Q132 40 142 -22" stroke={coat} strokeWidth={20} fill="none" strokeLinecap="round" />
+      ) : traits.tail === 'short' ? (
+        <circle cx={88} cy={48} r={20} fill={coat} stroke={INK} strokeWidth={5} />
+      ) : null}
+      <circle cx={0} cy={-112} r={58} fill={coat} stroke={INK} strokeWidth={6} />
+      <ellipse cx={0} cy={-80} rx={34} ry={22} fill={accent} stroke={INK} strokeWidth={5} />
+      {traits.marking === 'spots' ? (
+        <g fill={accent} opacity={0.75}>
+          <circle cx={-40} cy={-12} r={9} /><circle cx={34} cy={22} r={7} /><circle cx={-20} cy={60} r={6} />
+        </g>
+      ) : null}
+      {traits.marking === 'stripes' ? (
+        <g stroke={accent} strokeWidth={9} strokeLinecap="round">
+          <path d="M-55 -4 L-20 -24" /><path d="M30 16 L62 -4" /><path d="M-30 62 L4 44" />
+        </g>
+      ) : null}
+    </g>
+  );
+};
+
 export const UniversalActor: React.FC<UniversalActorProps> = ({
   avatar,
   action,
   speech,
+  character,
   x,
   y,
   flipX,
@@ -111,11 +165,13 @@ export const UniversalActor: React.FC<UniversalActorProps> = ({
   const {fps} = useVideoConfig();
   const t = frame / fps;
 
-  if (avatar === 'none') return null;
+  if (avatar === 'none' && !character) return null;
 
   const {arm, body} = motion(action, t);
   const shoulder = flipX ? RIGHT_ACTOR_SHOULDER : LEFT_ACTOR_SHOULDER;
-  const bodyColor = flipX ? theme.accentColor : theme.groundColor;
+  const coatRaw = String(character?.coat || '');
+  const coat = /^#[0-9a-f]{6}$/i.test(coatRaw) ? coatRaw : flipX ? theme.accentColor : theme.groundColor;
+  const bodyColor = coat;
 
   return (
     <div style={{position: 'absolute', left: x, top: y, width: 220, height: 300}}>
@@ -127,7 +183,7 @@ export const UniversalActor: React.FC<UniversalActorProps> = ({
           <path d="M-52 118 L-52 168 M52 118 L52 168" stroke={INK} strokeWidth={14} strokeLinecap="round" />
           <path d="M-78 -40 Q0 -78 78 -40 L70 122 Q0 142 -70 122 Z" fill={bodyColor} stroke={INK} strokeWidth={6} />
           <path d="M-78 -40 Q0 -78 78 -40 L60 44 Q0 64 -60 44 Z" fill={theme.bgColor} stroke={INK} strokeWidth={6} />
-          <Skin avatar={avatar} theme={theme} />
+          {character ? <Creature traits={character} theme={theme} coat={coat} /> : <Skin avatar={avatar} theme={theme} />}
           <circle cx={-20} cy={-104} r={6} fill={INK} />
           <circle cx={20} cy={-104} r={6} fill={INK} />
           <g
@@ -139,6 +195,14 @@ export const UniversalActor: React.FC<UniversalActorProps> = ({
           </g>
         </g>
       </svg>
+      {character?.name ? (
+        <div style={{
+          position: 'absolute', left: -30, top: 248, width: 280, textAlign: 'center',
+          color: theme.textColor, fontFamily: theme.fontFamily, fontWeight: 900, fontSize: 28,
+        }}>
+          {character.name}
+        </div>
+      ) : null}
       {speech ? (
         <div
           style={{

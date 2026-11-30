@@ -44,6 +44,18 @@ export type UniversalCenterPropType =
   | 'trophy'
   | 'custom_image';
 
+/** Makhluk bebas dari LLM — renderer generik, tanpa daftar karakter hardcoded. */
+export type CharacterTraits = {
+  name?: string;
+  body?: 'round' | 'slim' | 'tall' | 'small' | 'wide';
+  ears?: 'pointed' | 'long' | 'round' | 'none';
+  tail?: 'long' | 'short' | 'none';
+  horn?: boolean;
+  coat?: string;
+  accent?: string;
+  marking?: 'spots' | 'stripes' | 'none';
+};
+
 /** Kontrak cerita umum: tidak terikat pada cerita bambu/kucing. */
 export type UniversalScene = {
   id: string;
@@ -56,11 +68,13 @@ export type UniversalScene = {
     avatar: UniversalLeftAvatar;
     action: UniversalLeftAction;
     speech?: string;
+    character?: CharacterTraits;
   };
   rightActor?: {
     avatar: UniversalRightAvatar;
     action: UniversalRightAction;
     speech?: string;
+    character?: CharacterTraits;
   };
   centerProp?: {
     type: UniversalCenterPropType;

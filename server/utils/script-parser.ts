@@ -1,4 +1,5 @@
 import type {
+  CharacterTraits,
   UniversalCenterPropType,
   UniversalLeftAction,
   UniversalLeftAvatar,
@@ -17,11 +18,12 @@ const FPS = 30
 
 const SYSTEM = `Kamu adalah pemecah naskah video. Kembalikan HANYA JSON valid: {"scenes": UniversalScene[]}.
 UniversalScene = {id:string, durationInFrames:number, narration:string, badgeText?:string,
-leftActor?:{avatar:'elder'|'person'|'fox'|'turtle'|'robot'|'neighbor'|'boss'|'none', action:'idle'|'working'|'pointing'|'sad'|'laughing'|'cheering', speech?:string},
-rightActor?:{avatar:'neighbor'|'person'|'turtle'|'boss'|'fox'|'robot'|'elder'|'none', action:'idle'|'laughing'|'cheering'|'working'|'pointing'|'sad', speech?:string},
+leftActor?:{avatar:'elder'|'person'|'fox'|'turtle'|'robot'|'neighbor'|'boss'|'none', action:'idle'|'working'|'pointing'|'sad'|'laughing'|'cheering', speech?:string, character?:CharacterTraits},
+rightActor?:{avatar:'neighbor'|'person'|'turtle'|'boss'|'fox'|'robot'|'elder'|'none', action:'idle'|'laughing'|'cheering'|'working'|'pointing'|'sad', speech?:string, character?:CharacterTraits},
+CharacterTraits={name:string, body:'round'|'slim'|'tall'|'small'|'wide', ears:'pointed'|'long'|'round'|'none', tail:'long'|'short'|'none', horn:boolean, coat:'#rrggbb', accent:'#rrggbb', marking:'spots'|'stripes'|'none'},
 centerProp?:{type:'none'|'plant_stage_1'|'plant_stage_2'|'plant_stage_3'|'chart_up'|'trophy'|'custom_image', imageUrl?:string, label?:string},
 referenceMediaUrl?:string}.
-Aturan: 3-6 scene; narration HANYA teks yang dibicarakan pengisi suara — buang catatan produksi seperti "Visual:", "Audio (VO)", "Teks di layar:", heading dan nomor bagian; pilih avatar/action/centerProp.type paling relevan; speech maksimal 2 kata dan hanya untuk seruan/ekspresi; durationInFrames proporsional dengan jumlah kata dikali 30 fps. Jangan memasukkan URL atau Markdown.`
+Aturan: 3-6 scene; narration HANYA teks yang dibicarakan pengisi suara — buang catatan produksi seperti "Visual:", "Audio (VO)", "Teks di layar:", heading dan nomor bagian; untuk hewan/makhluk apa pun (kancil, rusa, burung, naga, dll.) isi 'character' dengan trait sesuai deskripsi dan set avatar='none' — karakter tidak dibatasi daftar tetap; centerProp.label boleh teks bebas; speech HANYA jika narration berisi seruan seperti wah/haha/yeay, jika tidak jangan isi; durationInFrames proporsional dengan jumlah kata dikali 30 fps. Jangan memasukkan URL atau Markdown.`
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
@@ -54,6 +56,29 @@ export function captionOf(text: string, max = 60): string {
   const cut = clean.slice(0, max - 1)
   const stop = Math.max(cut.lastIndexOf(' '), Math.floor(max * 0.6))
   return `${clean.slice(0, stop).trimEnd()}…`
+}
+
+/** Validasi trait karakter dari LLM tanpa daftar karakter hardcoded. */
+export function characterOf(value: unknown): CharacterTraits | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const v = value as Record<string, unknown>
+  const hex = (input: unknown) => {
+    const color = String(input || '')
+    return /^#[0-9a-f]{6}$/i.test(color) ? color : ''
+  }
+  const pick = <T extends string>(input: unknown, allowed: T[], fallback: T): T =>
+    allowed.includes(input as T) ? input as T : fallback
+  const traits: CharacterTraits = {
+    name: String(v.name || '').trim().slice(0, 24),
+    body: pick(v.body, ['round', 'slim', 'tall', 'small', 'wide'] as const, 'round'),
+    ears: pick(v.ears, ['pointed', 'long', 'round', 'none'] as const, 'round'),
+    tail: pick(v.tail, ['long', 'short', 'none'] as const, 'none'),
+    horn: v.horn === true,
+    coat: hex(v.coat),
+    accent: hex(v.accent),
+    marking: pick(v.marking, ['spots', 'stripes', 'none'] as const, 'none'),
+  }
+  return traits.name || traits.coat || traits.ears !== 'round' || traits.horn ? traits : undefined
 }
 
 /** Durasi minimum agar TTS tidak dipaksa mempercepat ucapan di luar batas wajar. */
@@ -190,26 +215,33 @@ function sanitize(raw: unknown, naskah: string, durationSec: number): UniversalS
     const rightActionRaw = item?.rightActor?.action
     const leftAction = leftActionRaw && LEFT_ACTIONS.includes(leftActionRaw) ? leftActionRaw : 'idle'
     const rightAction = rightActionRaw && RIGHT_ACTIONS.includes(rightActionRaw) ? rightActionRaw : 'idle'
+    const narration = cleanNarration(item?.narration || item?.text || '') || `Bagian ${i + 1}`
+    // Speech harus berasal dari narasi, bukan karangan LLM.
+    const speech = shortSpeech(narration)
+    const leftCharacter = characterOf(item?.leftActor?.character)
+    const rightCharacter = characterOf(item?.rightActor?.character)
     return {
       id: String(item?.id || `scene-${i}`),
       durationInFrames: frames[i] ?? Math.max(1, Math.round(durationSec * FPS)),
-      narration: cleanNarration(item?.narration || item?.text || '') || `Bagian ${i + 1}`,
-      captionText: captionOf(cleanNarration(item?.narration || item?.text || '')),
+      narration,
+      captionText: captionOf(narration),
       badgeText: item?.badgeText ? String(item.badgeText).slice(0, 40) : undefined,
       leftActor: item?.leftActor
         ? {
           avatar: (LEFT_AVATARS.includes(item.leftActor.avatar)
-            ? item.leftActor.avatar : 'person') as UniversalLeftAvatar,
+            ? item.leftActor.avatar : leftCharacter ? 'none' : 'person') as UniversalLeftAvatar,
           action: leftAction as UniversalLeftAction,
-          ...(item.leftActor.speech ? {speech: String(item.leftActor.speech).split(/\s+/).slice(0, 2).join(' ')} : {}),
+          ...(speech ? {speech} : {}),
+          ...(leftCharacter ? {character: leftCharacter} : {}),
         }
         : undefined,
       rightActor: item?.rightActor
         ? {
           avatar: (RIGHT_AVATARS.includes(item.rightActor.avatar)
-            ? item.rightActor.avatar : 'neighbor') as UniversalRightAvatar,
+            ? item.rightActor.avatar : rightCharacter ? 'none' : 'neighbor') as UniversalRightAvatar,
           action: rightAction as UniversalRightAction,
-          ...(item.rightActor.speech ? {speech: String(item.rightActor.speech).split(/\s+/).slice(0, 2).join(' ')} : {}),
+          ...(speech ? {speech} : {}),
+          ...(rightCharacter ? {character: rightCharacter} : {}),
         }
         : undefined,
       centerProp: {

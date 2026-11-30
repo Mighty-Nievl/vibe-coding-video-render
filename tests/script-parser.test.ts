@@ -27,6 +27,30 @@ describe('extractJsonObject', () => {
   })
 })
 
+describe('karakter dinamis dari LLM', () => {
+  it('menerima trait character dan membuang speech yang tidak ada di narasi', async () => {
+    const scenes = [
+      {id: 'a', narration: 'Di hutan ada seekor kancil yang pintar.', leftActor: {
+        avatar: 'person', speech: 'Haha',
+        character: {name: 'Kancil', ears: 'long', tail: 'short', coat: '#a0522d', horn: false},
+      }},
+      {id: 'b', narration: 'Kancil itu berlari kecil.', centerProp: {type: 'none'}},
+      {id: 'c', narration: 'Teman-temannya ikut bermain.', centerProp: {type: 'none'}},
+    ]
+    const content = JSON.stringify({scenes})
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true, json: async () => ({choices: [{message: {content}}]}),
+    }))
+    const result = await parseScriptToScenes(
+      'Di hutan ada kancil.', 'story', 9,
+      {url: 'https://example.invalid/v1/chat/completions'},
+    )
+    expect(result[0]?.leftActor?.character?.name).toBe('Kancil')
+    expect(result[0]?.leftActor?.character?.ears).toBe('long')
+    expect(result[0]?.leftActor?.speech).toBeUndefined()
+  })
+})
+
 describe('parseScriptToScenes LLM output', () => {
   it('membuang URL aset hasil karangan LLM', async () => {
     const content = JSON.stringify({scenes: [

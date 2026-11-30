@@ -106,6 +106,7 @@ const SceneLayer: React.FC<{
 
       <UniversalActor
         avatar={scene.leftActor?.avatar ?? 'none'}
+        character={scene.leftActor?.character}
         action={scene.leftActor?.action ?? 'idle'}
         speech={scene.leftActor?.speech}
         x={LEFT_ACTOR_X}
@@ -115,6 +116,7 @@ const SceneLayer: React.FC<{
       />
       <UniversalActor
         avatar={scene.rightActor?.avatar ?? 'none'}
+        character={scene.rightActor?.character}
         action={scene.rightActor?.action ?? 'idle'}
         speech={scene.rightActor?.speech}
         x={RIGHT_ACTOR_X}
